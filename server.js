@@ -403,10 +403,17 @@ app.get('/api/leaderboard', requireActiveSubscription, async (req, res) => {
   }
 });
 
+let lastAnalyticsCleanupAt=0;
+async function cleanupConversionAnalytics(){
+  if(Date.now()-lastAnalyticsCleanupAt<24*60*60*1000)return;
+  lastAnalyticsCleanupAt=Date.now();
+  try{await axios.delete(`${required('SUPABASE_URL')}/rest/v1/conversion_analytics_events?created_at=lt.${encodeURIComponent(new Date(Date.now()-90*86400000).toISOString())}`,{headers:supabaseHeaders(),timeout:5000});}
+  catch(err){console.warn('Limpeza analytics não concluída:',err.response?.data||err.message);}
+}
 const ANALYTICS_EVENTS = new Set([
   'landing_view','pricing_view','pricing_click','plan_selected',
   'signup_start','login_start','signup_submit','signup_email_sent',
-  'signup_error','login_success','signup_confirmed',
+  'signup_error','login_success','account_accessed',
   'checkout_start','checkout_redirect','checkout_error',
   'payment_return_success','payment_return_cancel','payment_return_expired',
   'payment_confirmed'
@@ -420,6 +427,7 @@ app.post('/api/analytics/events', rateLimit({ windowMs: 60 * 1000, max: 45, pref
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)) {
       return res.status(400).json({ error: 'Sessão anônima inválida.' });
     }
+    await cleanupConversionAnalytics();
     const rows = input.flatMap(event => {
       const eventName = String(event?.event || '');
       if (!ANALYTICS_EVENTS.has(eventName)) return [];
@@ -443,6 +451,7 @@ app.post('/api/analytics/events', rateLimit({ windowMs: 60 * 1000, max: 45, pref
 
 app.get('/api/admin/conversion-analytics', requireAdmin, async (req, res) => {
   try {
+    await cleanupConversionAnalytics();
     const days = Math.max(7, Math.min(90, Number(req.query.days) || 30));
     const from = new Date(Date.now() - days * 86400000).toISOString();
     const all = [];
@@ -461,7 +470,7 @@ app.get('/api/admin/conversion-analytics', requireAdmin, async (req, res) => {
       ['signup_start','signup_start','Cadastro iniciado'],
       ['signup_submit','signup_submit','Cadastro enviado'],
       ['email_sent','signup_email_sent','Confirmação enviada'],
-      ['signup_confirmed','signup_confirmed','Conta confirmada'],
+      ['account_accessed','account_accessed','Conta acessada após cadastro'],
       ['checkout','checkout_start','Checkout iniciado'],
       ['paid','payment_confirmed','Pagamento confirmado']
     ];
