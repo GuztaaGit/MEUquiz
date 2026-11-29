@@ -649,7 +649,7 @@ app.post('/api/create-checkout', requireAuthenticated, rateLimit({ windowMs: 10 
   }
 });
 
-app.post('/api/subscription/cancel', requireActiveSubscription, rateLimit({ windowMs: 60 * 60 * 1000, max: 3, prefix: 'cancel' }), async (req, res) => {
+app.post('/api/subscription/cancel', requireAuthenticated, rateLimit({ windowMs: 60 * 60 * 1000, max: 3, prefix: 'cancel' }), async (req, res) => {
   try {
     const subscriptionId = req.profile?.asaas_subscription_id;
     if (!subscriptionId) return res.status(400).json({ error: 'Este plano não possui renovação automática ativa.' });
