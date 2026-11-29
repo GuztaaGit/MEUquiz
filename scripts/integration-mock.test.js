@@ -9,6 +9,7 @@ process.env.ADMIN_EMAILS = 'admin@electrolearn.test';
 process.env.ASAAS_API_KEY = 'mock-asaas-key';
 
 const axios = require('axios');
+const checkoutPayloads = [];
 
 const user = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -69,6 +70,7 @@ axios.delete = async url => {
 };
 
 axios.post = async (url, payload) => {
+  if (url.includes('/checkouts')) { checkoutPayloads.push(payload); return { data: { url: `https://checkout.asaas.test/mock-${checkoutPayloads.length}` } }; }
   if (!url.includes('generativelanguage.googleapis.com')) throw new Error(`POST não simulado: ${url}`);
   const prompt = requestText(payload);
   if (prompt.includes('Crie 8 perguntas')) return { data: geminiPayload(JSON.stringify(quiz)) };
@@ -112,6 +114,23 @@ async function main() {
     const asset = await fetch(`${baseUrl}/assets/professional.css`);
     assert.equal(asset.status, 200);
     assert.equal(asset.headers.get('strict-transport-security'), 'max-age=31536000; includeSubDomains');
+
+    const weeklyPix = await json('/api/create-checkout', { method: 'POST', body: JSON.stringify({ plan: 'weekly', method: 'pix' }) });
+    assert.equal(weeklyPix.response.status, 200);
+    assert.match(weeklyPix.body.url, /^https:\/\/checkout\.asaas\.test\//);
+    assert.equal(checkoutPayloads[0].billingTypes[0], 'PIX');
+    assert.equal(checkoutPayloads[0].chargeTypes[0], 'DETACHED', 'PIX deve ser pagamento avulso, sem recorrência.');
+    assert.equal(checkoutPayloads[0].items[0].value, 21.9);
+
+    const monthlyCard = await json('/api/create-checkout', { method: 'POST', body: JSON.stringify({ plan: 'monthly', method: 'card' }) });
+    assert.equal(monthlyCard.response.status, 200);
+    assert.equal(checkoutPayloads[1].billingTypes[0], 'CREDIT_CARD');
+    assert.equal(checkoutPayloads[1].chargeTypes[0], 'RECURRENT', 'Cartão deve criar recorrência.');
+    assert.equal(checkoutPayloads[1].subscription.cycle, 'MONTHLY');
+    assert.equal(checkoutPayloads[1].items[0].value, 75.99);
+
+    const invalidCheckout = await json('/api/create-checkout', { method: 'POST', body: JSON.stringify({ plan: 'unknown', method: 'pix' }) });
+    assert.equal(invalidCheckout.response.status, 400, 'Plano inválido não deve abrir checkout.');
 
     const initial = await json('/api/my-progress');
     assert.equal(initial.response.status, 200);
@@ -189,7 +208,7 @@ async function main() {
     assert.equal(profile.subscription_status, 'cancelled');
     assert.equal(profile.asaas_subscription_id, null);
 
-    console.log('Integração simulada aprovada: segurança, progresso, quiz, bloqueio de níveis e cancelamento após expiração.');
+    console.log('Integração simulada aprovada: checkout PIX/cartão, preços, recorrência, segurança, progresso, quiz, bloqueio de níveis e cancelamento após expiração.');
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
