@@ -31,6 +31,8 @@ assert(!/\bcontenteditable\s*=|document\.designMode/i.test(html), 'Existe uma á
 assert((professionalCss.match(/\{/g) || []).length === (professionalCss.match(/\}/g) || []).length, 'O CSS profissional possui chaves desbalanceadas.');
 assert(/<button[^>]+class="auth-tab/.test(html), 'As abas de autenticação não usam controles acessíveis.');
 assert(html.includes("openAuth('register','weekly')") && html.includes("openAuth('register','monthly')"), 'Os CTAs de plano não preservam a escolha semanal/mensal ao abrir o cadastro.');
+assert(html.includes("finally{button.disabled=false;button.textContent='Entrar →';}") && html.includes("finally{registerButton.disabled=false;registerButton.textContent='Criar conta →';}"), 'Os botões de login/cadastro não são restaurados após falha de rede.');
+assert(html.includes("onkeydown=\"if(event.key==='Enter')doLogin()\"") && html.includes("onkeydown=\"if(event.key==='Enter')doRegister()\""), 'Login e cadastro não podem ser enviados pelo Enter.');
 assert(html.includes("sessionStorage.setItem('el_checkout_plan',plan)"), 'A escolha do plano não é persistida durante o fluxo de cadastro/login.');
 assert(html.includes('id="selected-plan-note"') && html.includes('Plano escolhido no início'), 'A escolha do plano não é comunicada ao usuário durante o cadastro e checkout.');
 assert(html.includes("paymentState==='cancel'") && html.includes('Pagamento cancelado. Nenhuma cobrança foi confirmada.'), 'O retorno de checkout cancelado não explica que nenhuma cobrança foi confirmada nem oferece recuperação.');
