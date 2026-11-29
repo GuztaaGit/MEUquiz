@@ -1170,29 +1170,25 @@ app.post('/api/community/messages', requireActiveSubscription, rateLimit({ windo
 
 app.get('/api/electric-news', requireActiveSubscription, async (req, res) => {
   try {
-    const url = 'https://news.google.com/rss/search?q=energia+el%C3%A9trica+tecnologia+Brasil&hl=pt-BR&gl=BR&ceid=BR:pt-419';
-    const { data } = await axios.get(url, { timeout: 12000, headers: { 'User-Agent': 'ElectroLearn/2.0' } });
+    // Busca notícias recentes em várias frentes do setor para não ficar presa
+    // a um único feed ou a matérias repetidas.
+    const queries = [
+      'energia elétrica Brasil when:14d',
+      'energia solar Brasil when:14d',
+      'energia eólica Brasil when:14d',
+      'ANEEL OR ONS OR EPE energia when:14d',
+      'transmissão distribuição energia elétrica Brasil when:14d',
+      'baterias armazenamento energia tecnologia when:14d',
+      'veículos elétricos infraestrutura recarga Brasil when:14d',
+      'data centers consumo energia Brasil when:14d'
+    ];
+    const rssUrl = query => 'https://news.google.com/rss/search?q=' + encodeURIComponent(query) + '&hl=pt-BR&gl=BR&ceid=BR:pt-419';
     const decode = value => String(value || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
     const cleanText = value => decode(value).replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     const meta = (html, property) => decode(html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${property}["'][^>]+content=["']([^"']+)["']`, 'i'))?.[1] || html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${property}["']`, 'i'))?.[1] || '');
-    const resolveGoogleNewsUrl = async googleUrl => {
-      if (!/news\.google\.com\/rss\/articles\//i.test(googleUrl)) return googleUrl;
-      const id = googleUrl.match(/\/articles\/([^?]+)/)?.[1];
-      if (!id) return googleUrl;
-      const { data: splash } = await axios.get(googleUrl, { timeout: 5000, headers: { 'User-Agent': 'Mozilla/5.0' } });
-      const timestamp = String(splash).match(/data-n-a-ts="([^"]+)"/)?.[1];
-      const signature = String(splash).match(/data-n-a-sg="([^"]+)"/)?.[1];
-      if (!timestamp || !signature) return googleUrl;
-      const request = ['garturlreq', [['X', 'X', ['X', 'X'], null, null, 1, 1, 'BR:pt-419', null, 1, null, null, null, null, null, 0, 1], 'X', 'X', 1, [1, 1, 1], 1, 1, null, 0, 0, null, 0], id, Number(timestamp), signature];
-      const form = new URLSearchParams({ 'f.req': JSON.stringify([[['Fbv4je', JSON.stringify(request), null, 'generic']]]) });
-      const { data: batch } = await axios.post('https://news.google.com/_/DotsSplashUi/data/batchexecute?rpcids=Fbv4je', form.toString(), { timeout: 5000, headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' } });
-      const batchText = String(batch);
-      const jsonText = batchText.split('\n').find(line => line.trim().startsWith('[["wrb.fr"')) || batchText.replace(/^\)\]\}'\s*/, '');
-      const outer = JSON.parse(jsonText);
-      const row = outer.find(entry => entry?.[0] === 'wrb.fr' && entry?.[1] === 'Fbv4je');
-      const resolved = row?.[2] ? JSON.parse(row[2])?.[1] : null;
-      return /^https?:\/\//i.test(resolved || '') ? resolved : googleUrl;
-    };
+    const feeds = await Promise.allSettled(queries.map(query => axios.get(rssUrl(query), { timeout: 9000, headers: { 'User-Agent': 'ElectroLearn/2.1' } })));
+    const feedXml = feeds.filter(result => result.status === 'fulfilled').map(result => String(result.value.data || ''));
+    if (!feedXml.length) throw new Error('Todos os feeds de notícias falharam.');
     const thematicImages = [
       'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=900&q=80',
       'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=900&q=80',
@@ -1201,18 +1197,62 @@ app.get('/api/electric-news', requireActiveSubscription, async (req, res) => {
       'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80',
       'https://images.unsplash.com/photo-1597404294360-feeeda04612e?auto=format&fit=crop&w=900&q=80'
     ];
-    const baseItems = [...String(data).matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 10).map((match, index) => {
-      const xml = match[1];
-      const pick = tag => decode(xml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`))?.[1]);
-      const rawTitle = pick('title');
-      const parts = rawTitle.split(' - ');
-      const mediaImage = decode(xml.match(/<(?:media:content|enclosure)[^>]+url=["']([^"']+)["']/i)?.[1]);
-      return { title: parts.slice(0, -1).join(' - ') || rawTitle, source: parts.at(-1) || 'Notícia', url: pick('link'), publishedAt: pick('pubDate'), image: mediaImage, summary: cleanText(pick('description')), thematicImage: thematicImages[index % thematicImages.length] };
-    }).filter(item => item.title && /^https?:/.test(item.url));
-    const items = await Promise.all(baseItems.map(async item => {
+    const parsed = feedXml.flatMap(xml => [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(match => {
+      const itemXml = match[1];
+      const pick = tag => decode(itemXml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`))?.[1]);
+      const rawTitle = cleanText(pick('title'));
+      const parts = rawTitle.split(/\s+-\s+/);
+      const title = parts.length > 1 ? parts.slice(0, -1).join(' - ') : rawTitle;
+      const pubDate = pick('pubDate');
+      const publishedMs = Date.parse(pubDate);
+      return {
+        title,
+        source: parts.length > 1 ? parts.at(-1) : 'Notícia',
+        url: pick('link'),
+        publishedAt: pubDate,
+        publishedMs: Number.isFinite(publishedMs) ? publishedMs : 0,
+        image: decode(itemXml.match(/<(?:media:content|enclosure)[^>]+url=["']([^"']+)["']/i)?.[1]),
+        summary: cleanText(pick('description'))
+      };
+    })).filter(item => item.title && /^https?:/.test(item.url));
+    const seen = new Set();
+    const cutoff = Date.now() - 21 * 24 * 60 * 60 * 1000;
+    const baseItems = parsed
+      .filter(item => !item.publishedMs || item.publishedMs >= cutoff)
+      .filter(item => {
+        const key = item.title.toLowerCase().replace(/[^a-z0-9áéíóúãõç]+/gi, ' ').trim();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .sort((a, b) => b.publishedMs - a.publishedMs)
+      .slice(0, 15);
+    const resolveGoogleNewsUrl = async googleUrl => {
+      if (!/news\.google\.com\/rss\/articles\//i.test(googleUrl)) return googleUrl;
+      const id = googleUrl.match(/\/articles\/([^?]+)/)?.[1];
+      if (!id) return googleUrl;
+      try {
+        const { data: splash } = await axios.get(googleUrl, { timeout: 5000, headers: { 'User-Agent': 'Mozilla/5.0' } });
+        const timestamp = String(splash).match(/data-n-a-ts="([^"]+)"/)?.[1];
+        const signature = String(splash).match(/data-n-a-sg="([^"]+)"/)?.[1];
+        if (!timestamp || !signature) return googleUrl;
+        const request = ['garturlreq', [['X', 'X', ['X', 'X'], null, null, 1, 1, 'BR:pt-419', null, 1, null, null, null, null, null, 0, 1], 'X', 'X', 1, [1, 1, 1], 1, 1, null, 0, 0, null, 0], id, Number(timestamp), signature];
+        const form = new URLSearchParams({ 'f.req': JSON.stringify([[['Fbv4je', JSON.stringify(request), null, 'generic']]]) });
+        const { data: batch } = await axios.post('https://news.google.com/_/DotsSplashUi/data/batchexecute?rpcids=Fbv4je', form.toString(), { timeout: 5000, headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' } });
+        const batchText = String(batch);
+        const jsonText = batchText.split('\n').find(line => line.trim().startsWith('[["wrb.fr"')) || batchText.replace(/^\)\]\}'\s*/, '');
+        const outer = JSON.parse(jsonText);
+        const row = outer.find(entry => entry?.[0] === 'wrb.fr' && entry?.[1] === 'Fbv4je');
+        const resolved = row?.[2] ? JSON.parse(row[2])?.[1] : null;
+        return /^https?:\/\//i.test(resolved || '') ? resolved : googleUrl;
+      } catch { return googleUrl; }
+    };
+    // Enriquecimento limitado às 8 mais recentes para evitar que um feed lento
+    // deixe toda a página sem resposta.
+    const items = await Promise.all(baseItems.slice(0, 8).map(async (item, index) => {
       try {
         const articleUrl = await resolveGoogleNewsUrl(item.url);
-        const response = await axios.get(articleUrl, { timeout: 5500, maxContentLength: 1200000, headers: { 'User-Agent': `Mozilla/5.0 (compatible; ElectroLearn/2.0; +${CANONICAL_SITE_URL})` } });
+        const response = await axios.get(articleUrl, { timeout: 4500, maxContentLength: 1200000, headers: { 'User-Agent': `Mozilla/5.0 (compatible; ElectroLearn/2.1; +${CANONICAL_SITE_URL})` } });
         const html = String(response.data || '').slice(0, 1200000);
         const description = meta(html, 'og:description') || meta(html, 'twitter:description') || meta(html, 'description');
         const image = meta(html, 'og:image') || meta(html, 'twitter:image');
@@ -1221,13 +1261,13 @@ app.get('/api/electric-news', requireActiveSubscription, async (req, res) => {
         const cleanDescription = cleanText(description || item.summary);
         const usableDescription = !googleResult && !/comprehensive up-to-date news coverage|google news/i.test(cleanDescription) ? cleanDescription : '';
         const usableImage = !googleResult && /^https?:\/\//i.test(image) && !/(?:googleusercontent|gstatic|google\.com)/i.test(image) ? image : '';
-        return { ...item, url: actualUrl, image: usableImage || item.image || item.thematicImage, summary: (usableDescription || `Entenda os destaques de ${item.title.toLowerCase()} e sua importância para energia, tecnologia e o setor elétrico.`).slice(0, 240) };
+        return { title: item.title, source: item.source, url: actualUrl, publishedAt: item.publishedAt, image: usableImage || item.image || thematicImages[index % thematicImages.length], summary: (usableDescription || item.summary || `Veja o que essa notícia representa para o setor elétrico.`).slice(0, 240) };
       } catch {
-        return { ...item, image: item.image || item.thematicImage, summary: `Entenda os destaques de ${item.title.toLowerCase()} e sua importância para energia, tecnologia e o setor elétrico.`.slice(0, 240) };
+        return { title: item.title, source: item.source, url: item.url, publishedAt: item.publishedAt, image: item.image || thematicImages[index % thematicImages.length], summary: (item.summary || `Veja o que essa notícia representa para o setor elétrico.`).slice(0, 240) };
       }
     }));
     const newsSlot = Math.floor(Date.now() / (30 * 60 * 1000));
-    res.set('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=60');
+    res.set('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=60');
     res.set('X-ElectroLearn-News-Slot', String(newsSlot));
     res.json({
       updatedAt: new Date().toISOString(),
@@ -1240,7 +1280,6 @@ app.get('/api/electric-news', requireActiveSubscription, async (req, res) => {
     res.status(502).json({ error: 'Não foi possível atualizar as notícias agora.' });
   }
 });
-
 app.get('/', (req, res) => {
   // O HTML sempre é revalidado. Os assets continuam com cache longo e usam
   // uma versão no URL, evitando que uma atualização visual fique presa no
