@@ -504,6 +504,7 @@ app.get('/api/admin/conversion-analytics', requireAdmin, async (req, res) => {
       dailySessions[date][event.event_name].add(event.session_id);
     }
     for (const [date,group] of Object.entries(dailySessions)) {
+      if(!daily[date])continue;
       daily[date].visitors = group.landing_view?.size || 0;
       daily[date].signup = group.signup_submit?.size || 0;
       daily[date].checkout = group.checkout_start?.size || 0;
