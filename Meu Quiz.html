@@ -1769,6 +1769,7 @@ async function enterAuthenticatedApp(user){
   await refreshSubscription(false);
   if(subscriptionActive){await loadCloudProgress();go('dashboard');}
   else if(new URLSearchParams(location.search).get('payment')==='success')autoVerifyPaymentConfirmation();
+}
 
 async function authFetch(url, options = {}){
   const token = currentSession?.access_token;
