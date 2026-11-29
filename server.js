@@ -465,24 +465,37 @@ app.get('/api/admin/conversion-analytics', requireAdmin, async (req, res) => {
       if (!data || data.length < pageSize) break;
     }
     const stageEvents = [
-      ['visit','landing_view','Visitantes'],
-      ['pricing_view','pricing_view','Visualizou planos'],
-      ['pricing','pricing_click','Clicou em um plano'],
-      ['signup_start','signup_start','Cadastro iniciado'],
-      ['signup_submit','signup_submit','Cadastro enviado'],
-      ['email_sent','signup_email_sent','Confirmação enviada'],
-      ['signup_confirmed','signup_confirmed','Cadastro confirmado / primeiro acesso'],
-      ['checkout','checkout_start','Checkout iniciado'],
-      ['paid','payment_confirmed','Pagamento confirmado']
+      ['visit',['landing_view'],'Visitantes'],
+      ['pricing_view',['pricing_view'],'Visualizou planos'],
+      ['pricing',['pricing_click'],'Clicou em um plano'],
+      ['signup_start',['signup_start'],'Cadastro iniciado'],
+      ['signup_submit',['signup_submit'],'Cadastro enviado'],
+      ['email_sent',['signup_email_sent'],'Confirmação enviada'],
+      ['signup_confirmed',['signup_confirmed','account_accessed'],'Cadastro confirmado / primeiro acesso'],
+      ['checkout',['checkout_start'],'Checkout iniciado'],
+      ['paid',['payment_confirmed'],'Pagamento confirmado']
     ];
-    const unique = eventName => new Set(all.filter(event => event.event_name === eventName).map(event => event.session_id)).size;
-    const funnel = stageEvents.map(([key,event,label]) => ({ key, label, sessions: unique(event), event }));
+    const unique = eventNames => new Set(all.filter(event => (Array.isArray(eventNames)?eventNames:[eventNames]).includes(event.event_name)).map(event => event.session_id)).size;
+    // Funnel is sequential: a session only advances when the next event happens after the previous stage.
+    const bySession = new Map();
+    for(const event of all){if(!bySession.has(event.session_id))bySession.set(event.session_id,[]);bySession.get(event.session_id).push(event);}
+    for(const events of bySession.values())events.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+    let eligible=new Map();
+    const funnel=stageEvents.map(([key,eventNames,label],index)=>{
+      const matched=new Map();
+      for(const [sessionId,events] of bySession){
+        if(index===0){const first=events.find(event=>eventNames.includes(event.event_name));if(first)matched.set(sessionId,new Date(first.created_at));continue;}
+        const previousAt=eligible.get(sessionId);if(!previousAt)continue;
+        const next=events.find(event=>eventNames.includes(event.event_name)&&new Date(event.created_at)>=previousAt);
+        if(next)matched.set(sessionId,new Date(next.created_at));
+      }
+      eligible=matched;
+      return {key,label,sessions:matched.size,event:eventNames.join('|')};
+    });
     const eventCounts = Object.fromEntries([...ANALYTICS_EVENTS].map(name => [name, unique(name)]));
     const daily = {};
-    for (const event of all) {
-      const date = String(event.created_at).slice(0,10);
-      daily[date] ||= { date, visitors:0, signup:0, checkout:0, paid:0 };
-    }
+    const startDate=new Date();startDate.setUTCHours(0,0,0,0);startDate.setUTCDate(startDate.getUTCDate()-days+1);
+    for(let day=0;day<days;day++){const date=new Date(startDate);date.setUTCDate(date.getUTCDate()+day);const key=date.toISOString().slice(0,10);daily[key]={date:key,visitors:0,signup:0,checkout:0,paid:0};}
     const dailySessions = {};
     for (const event of all) {
       const date = String(event.created_at).slice(0,10);
@@ -491,6 +504,7 @@ app.get('/api/admin/conversion-analytics', requireAdmin, async (req, res) => {
       dailySessions[date][event.event_name].add(event.session_id);
     }
     for (const [date,group] of Object.entries(dailySessions)) {
+      if(!daily[date])continue;
       daily[date].visitors = group.landing_view?.size || 0;
       daily[date].signup = group.signup_submit?.size || 0;
       daily[date].checkout = group.checkout_start?.size || 0;

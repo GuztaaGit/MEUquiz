@@ -319,7 +319,7 @@ h1,h2,h3,h4{letter-spacing:-.035em}
   body{padding-bottom:75px}
 }
 </style>
-<link rel="stylesheet" href="/assets/professional.css?v=2acc74213af2"/>
+<link rel="stylesheet" href="/assets/professional.css?v=2b291cca6528"/>
 <style>
 .analytics-consent{position:fixed;z-index:5001;left:1rem;right:1rem;bottom:1rem;margin:auto;max-width:980px;display:flex;align-items:center;gap:1rem;padding:1rem 1.1rem;border:1px solid var(--border2);border-radius:16px;background:rgba(13,18,34,.97);box-shadow:0 16px 50px rgba(0,0,0,.45);backdrop-filter:blur(16px)}
 .analytics-consent p{font-size:.73rem;color:var(--text2);line-height:1.5;margin-top:.25rem}.analytics-consent-actions{display:flex;gap:.5rem;flex-shrink:0}
@@ -524,6 +524,13 @@ function selectShowcase(index){renderShowcase(index);restartShowcaseTimer();}
     <button type="button" class="nav-item" onclick="go('ranking')" id="n-ranking">🏆 Ranking</button>
     <button type="button" class="nav-item" onclick="go('profile')" id="n-profile">👤 Perfil</button>
     <button type="button" class="nav-item nav-item-admin" onclick="go('admin')" id="n-admin" style="display:none" title="Painel de administração">🛠️ ADM</button>
+  </nav>
+  <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Navegação rápida">
+    <button type="button" class="mobile-tab active" data-page="dashboard" onclick="go('dashboard')"><span>🏠</span><small>Início</small></button>
+    <button type="button" class="mobile-tab" data-page="tutor" onclick="go('tutor')"><span>🤖</span><small>Tutor</small></button>
+    <button type="button" class="mobile-tab" data-page="study" onclick="go('study')"><span>📚</span><small>Estudar</small></button>
+    <button type="button" class="mobile-tab" data-page="quiz" onclick="go('quiz')"><span>⚡</span><small>Quiz</small></button>
+    <button type="button" class="mobile-tab mobile-tab-more" id="mobile-tab-more" onclick="openMobileNav()"><span>☰</span><small>Mais</small></button>
   </nav>
   <div class="app-layout">
     <aside class="app-side app-side-left" aria-label="Notícias do Mundo Elétrico"><div class="app-side-title"><span>🌐 Mundo Elétrico</span><button class="help-close" onclick="go('news')" title="Ver todas">↗</button></div><div class="side-news-list" id="side-news-list"><div style="padding:.7rem;color:var(--text2);font-size:.7rem">Carregando notícias…</div></div></aside>
@@ -917,6 +924,8 @@ function go(t){
   activeAppPage=t;
   document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
   const n=document.getElementById('n-'+t); if(n)n.classList.add('active');
+  document.querySelectorAll('.mobile-tab[data-page]').forEach(el=>el.classList.toggle('active',el.dataset.page===t));
+  document.getElementById('mobile-tab-more')?.classList.toggle('active',!['dashboard','tutor','study','quiz'].includes(t));
   if(t==='dashboard')renderDash();
   else if(t==='tutor')renderTutor();
   else if(t==='community')renderCommunity();
