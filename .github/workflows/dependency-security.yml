@@ -1,0 +1,37 @@
+name: Dependency security update
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 12 * * 1"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Update dependency lockfile
+        run: |
+          npm update
+          npm audit fix || true
+      - name: Validate updated dependencies
+        run: npm test
+      - name: Create security update PR
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/dependency-security-updates
+          delete-branch: true
+          commit-message: "chore: update dependencies and security fixes"
+          title: "🔒 Atualizar dependências e corrigir vulnerabilidades"
+          body: |
+            Atualização automatizada do lockfile e correções de dependências.
+            O PR só é criado após npm test passar.
+          labels: dependencies, security
