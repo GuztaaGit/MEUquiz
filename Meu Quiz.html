@@ -416,6 +416,7 @@ function setAnalyticsConsent(value){
   if(value){analyticsSessionId();trackAnalytics('landing_view');}
 }
 analyticsConsent();
+if('IntersectionObserver' in window){const pricingObserver=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){trackAnalytics('pricing_view');pricingObserver.disconnect();}},{threshold:.25});const pricingSection=document.getElementById('planos');if(pricingSection)pricingObserver.observe(pricingSection);}
 const SHOWCASE_SLIDES = [
   {id:'inicio',icon:'🏠',title:'Início',image:'/assets/showcase/inicio.webp',description:'Mostra seu progresso geral, seus pontos, os níveis concluídos e o próximo conteúdo para você continuar sem se perder.'},
   {id:'tutor-ia',icon:'🤖',title:'Tutor IA',image:'/assets/showcase/tutor-ia.webp',description:'Tire dúvidas de elétrica, peça explicações passo a passo e envie imagens ou PDFs para o Tutor analisar com você.'},
@@ -861,7 +862,8 @@ let paymentVerificationRunning = false;
 
 // ─── AUTH ───
 function openAuth(tab='login', plan=null){
-  if(['weekly','monthly'].includes(plan)){pendingCheckoutPlan=plan;sessionStorage.setItem('el_checkout_plan',plan);}
+  trackAnalytics(tab==='register'?'signup_start':'login_start');
+  if(['weekly','monthly'].includes(plan)){pendingCheckoutPlan=plan;sessionStorage.setItem('el_checkout_plan',plan);trackAnalytics('plan_selected',{plan});trackAnalytics('pricing_click',{plan});}
   const landing=document.getElementById('public-landing'),box=document.getElementById('auth-box');
   landing?.classList.add('auth-open');box?.classList.add('show','flash');switchTab(tab);
   const selected=document.getElementById('selected-plan-note');
@@ -1711,11 +1713,12 @@ async function doLogin(){
   const err = document.getElementById('lerr');
   err.style.display = 'none';
   if(!/^\S+@\S+\.\S+$/.test(email)||!password){err.textContent='Informe seu e-mail e sua senha.';err.style.display='block';return;}
+  trackAnalytics('login_start');
   const button=document.querySelector('#lf .btn-primary');button.disabled=true;button.textContent='Entrando…';
   try{
     const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
     if(error){err.textContent=friendlyAuthError(error,'login');err.style.display='block';return;}
-    currentSession=data.session;
+    currentSession=data.session;trackAnalytics('login_success');
     await enterAuthenticatedApp(data.user);
   }catch(error){
     err.textContent='Não conseguimos conectar agora. Confira sua internet e tente novamente.';
@@ -1733,22 +1736,23 @@ async function doRegister(){
     err.style.display = 'block';
     return;
   }
+  trackAnalytics('signup_submit');
   const registerButton = document.getElementById('register-btn');
   registerButton.disabled = true; registerButton.textContent = 'Enviando confirmação…';
   try{
     const { data, error } = await supabaseClient.auth.signUp({
       email, password, options: { data: { name }, emailRedirectTo: location.origin + location.pathname }
     });
-    if(error){err.textContent=friendlyAuthError(error,'register');err.style.display='block';return;}
+    if(error){trackAnalytics('signup_error');err.textContent=friendlyAuthError(error,'register');err.style.display='block';return;
     err.style.display='none';
     if(!data.session){
-      pendingSignupEmail=email;
+      trackAnalytics('signup_email_sent');pendingSignupEmail=email;
       document.getElementById('register-fields').style.display='none';
       document.getElementById('signup-confirmation').classList.add('show');
       document.getElementById('confirmation-email').textContent=email;
       return;
     }
-    await supabaseClient.auth.signOut();
+    trackAnalytics('signup_email_sent');await supabaseClient.auth.signOut();
     switchTab('login');toast('Conta criada. Agora entre com seu e-mail e senha.','ok');
   }catch(error){
     err.textContent='Não conseguimos enviar a confirmação agora. Confira sua internet e tente novamente.';
@@ -1797,6 +1801,7 @@ function demoLogin(){
 }
 
 async function enterAuthenticatedApp(user){
+  trackAnalytics('account_accessed');
   const email = user.email;
   const name = user.user_metadata?.name || email.split('@')[0];
   me = email;
@@ -1862,7 +1867,7 @@ async function autoVerifyPaymentConfirmation(){
       const status=await response.json();
       if(!response.ok)continue;
       if(status.active){
-        await refreshSubscription(true);
+        trackAnalytics('payment_confirmed');await refreshSubscription(true);
         toast('Pagamento confirmado! Seu acesso foi liberado.','ok');
         paymentVerificationRunning=false;
         return;
@@ -1906,6 +1911,8 @@ async function cancelMySubscription(){
 }
 
 function renderPaywall(status = {}){
+  const paymentReturn=new URLSearchParams(location.search).get('payment');
+  if(paymentReturn&&['success','cancel','expired'].includes(paymentReturn)){const eventMap={success:'payment_return_success',cancel:'payment_return_cancel',expired:'payment_return_expired'};trackAnalytics(eventMap[paymentReturn]);}
   const weekly = paymentConfig.plans.weekly;
   const monthly = paymentConfig.plans.monthly;
   const selectedPlan = ['weekly','monthly'].includes(sessionStorage.getItem('el_checkout_plan')) ? sessionStorage.getItem('el_checkout_plan') : '';
@@ -1946,6 +1953,7 @@ function renderPaywall(status = {}){
 }
 
 async function subscribe(plan, method, button){
+  trackAnalytics('checkout_start',{plan,method});
   if (button) { button.disabled = true; button.textContent = 'Abrindo pagamento…'; }
   try {
     const res = await authFetch('/api/create-checkout', {
@@ -1955,9 +1963,9 @@ async function subscribe(plan, method, button){
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
-    location.href = data.url;
+    trackAnalytics('checkout_redirect',{plan,method});location.href = data.url;
   } catch (err) {
-    const message = err.message || 'Não foi possível abrir o pagamento.';
+    trackAnalytics('checkout_error',{plan,method});const message = err.message || 'Não foi possível abrir o pagamento.';
     const errorBox = document.getElementById('payment-error');
     if (errorBox) {
       errorBox.textContent = 'Erro no pagamento: ' + message;
