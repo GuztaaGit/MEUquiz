@@ -6,7 +6,7 @@ create table if not exists public.conversion_analytics_events (
   event_name text not null check (event_name in (
     'landing_view','pricing_view','pricing_click','plan_selected',
     'signup_start','login_start','signup_submit','signup_email_sent',
-    'signup_error','login_success','signup_confirmed',
+    'signup_error','login_success','account_accessed',
     'checkout_start','checkout_redirect','checkout_error',
     'payment_return_success','payment_return_cancel','payment_return_expired',
     'payment_confirmed'
