@@ -861,7 +861,7 @@ let paymentVerificationRunning = false;
 
 // ─── AUTH ───
 function openAuth(tab='login', plan=null){
-  trackAnalytics(tab==='register'?'signup_start':'login_start');
+  if(tab==='register'){trackAnalytics('signup_start');localStorage.setItem('el_signup_pending_at',String(Date.now()));}else trackAnalytics('login_start');
   if(['weekly','monthly'].includes(plan)){pendingCheckoutPlan=plan;sessionStorage.setItem('el_checkout_plan',plan);trackAnalytics('plan_selected',{plan});trackAnalytics('pricing_click',{plan});}
   const landing=document.getElementById('public-landing'),box=document.getElementById('auth-box');
   landing?.classList.add('auth-open');box?.classList.add('show','flash');switchTab(tab);
@@ -1841,7 +1841,9 @@ function demoLogin(){
 }
 
 async function enterAuthenticatedApp(user){
-  trackAnalytics('account_accessed');
+  const pendingSignupAt=Number(localStorage.getItem('el_signup_pending_at')||0);
+  if(pendingSignupAt&&Date.now()-pendingSignupAt<7*86400000){trackAnalytics('signup_confirmed');localStorage.removeItem('el_signup_pending_at');}
+  else trackAnalytics('account_accessed');
   const email = user.email;
   const name = user.user_metadata?.name || email.split('@')[0];
   me = email;
