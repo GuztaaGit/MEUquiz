@@ -68,6 +68,11 @@ assert(showcaseAssets.every(asset => {
 assert(html.includes('aria-roledescription="carrossel"') && html.includes('moveShowcase(-1)') && html.includes('moveShowcase(1)'), 'O carrossel não possui navegação acessível para avançar e voltar.');
 assert(html.includes('showcase-description') && html.includes('showcase-dots'), 'O carrossel não atualiza a explicação e os indicadores de cada aba.');
 assert(html.includes('id="mobile-nav-toggle"') && html.includes('aria-controls="main-nav"'), 'O botão lateral de atalhos não está acessível no celular.');
+assert(html.includes('id="mobile-bottom-nav"') && html.includes('data-page="dashboard"') && html.includes('data-page="tutor"') && html.includes('data-page="study"') && html.includes('data-page="quiz"'), 'A navegação inferior mobile não contém os destinos principais.');
+assert(html.includes('id="mobile-tab-more"') && html.includes('onclick="openMobileNav()"'), 'O botão Mais não abre o menu completo no mobile.');
+assert(html.includes("document.querySelectorAll('.mobile-tab[data-page]').forEach"), 'A navegação inferior não sincroniza o estado ativo da página.');
+assert(professionalCss.includes('.mobile-bottom-nav') && professionalCss.includes('bottom:calc(.45rem + env(safe-area-inset-bottom))'), 'A barra inferior mobile não respeita a área segura do aparelho.');
+assert(professionalCss.includes('.conv-funnel-row') && professionalCss.includes('overflow-x:auto'), 'O painel de conversão não possui ajustes responsivos para gráficos e controles.');
 assert(html.includes('id="mobile-admin-shortcut"') && html.includes("available&&isAdmin"), 'O atalho ADM móvel não está protegido pela permissão administrativa.');
 assert(html.includes('function openMobileNav()') && html.includes('function closeMobileNav()'), 'O painel lateral de atalhos não possui controle de abertura e fechamento.');
 assert(html.includes('class="nav-item nav-item-admin"') && html.includes('id="n-admin"'), 'O atalho ADM não está no mesmo painel de navegação.');
