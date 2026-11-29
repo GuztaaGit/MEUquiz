@@ -480,22 +480,21 @@ app.get('/api/admin/conversion-analytics', requireAdmin, async (req, res) => {
     const bySession = new Map();
     for(const event of all){if(!bySession.has(event.session_id))bySession.set(event.session_id,[]);bySession.get(event.session_id).push(event);}
     for(const events of bySession.values())events.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
-    let eligible=new Set(), previousEventNames=[];
+    let eligible=new Map();
     const funnel=stageEvents.map(([key,eventNames,label],index)=>{
-      const matched=new Set();
+      const matched=new Map();
       for(const [sessionId,events] of bySession){
-        if(index===0){if(events.some(event=>eventNames.includes(event.event_name)))matched.add(sessionId);continue;}
-        if(!eligible.has(sessionId))continue;
-        const prior=events.find(event=>previousEventNames.includes(event.event_name));
-        if(!prior)continue;
-        if(events.some(event=>eventNames.includes(event.event_name)&&new Date(event.created_at)>=new Date(prior.created_at)))matched.add(sessionId);
+        if(index===0){const first=events.find(event=>eventNames.includes(event.event_name));if(first)matched.set(sessionId,new Date(first.created_at));continue;}
+        const previousAt=eligible.get(sessionId);if(!previousAt)continue;
+        const next=events.find(event=>eventNames.includes(event.event_name)&&new Date(event.created_at)>=previousAt);
+        if(next)matched.set(sessionId,new Date(next.created_at));
       }
-      eligible=matched;previousEventNames=eventNames;
+      eligible=matched;
       return {key,label,sessions:matched.size,event:eventNames.join('|')};
     });
     const eventCounts = Object.fromEntries([...ANALYTICS_EVENTS].map(name => [name, unique(name)]));
     const daily = {};
-    const startDate=new Date(from);startDate.setUTCHours(0,0,0,0);
+    const startDate=new Date();startDate.setUTCHours(0,0,0,0);startDate.setUTCDate(startDate.getUTCDate()-days+1);
     for(let day=0;day<days;day++){const date=new Date(startDate);date.setUTCDate(date.getUTCDate()+day);const key=date.toISOString().slice(0,10);daily[key]={date:key,visitors:0,signup:0,checkout:0,paid:0};}
     const dailySessions = {};
     for (const event of all) {
