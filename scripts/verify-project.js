@@ -57,7 +57,6 @@ assert(server.includes('expiredUrl: `${SITE_URL}/?payment=expired`'), 'O retorno
 assert(!/https:\/\/meu-quiz(?:-[a-z0-9-]+)?\.vercel\.app/i.test(`${html}\n${server}`), 'Ainda existe um endereço antigo do Meu Quiz no site ou no servidor.');
 const cssVersion = html.match(/\/assets\/professional\.css\?v=([a-f0-9]{12})/)?.[1];
 const expectedCssVersion = crypto.createHash('sha1').update(professionalCss).digest('hex').slice(0, 12);
-console.log('Expected CSS cache key:', expectedCssVersion);
 assert(cssVersion === expectedCssVersion, 'A versão do CSS está desatualizada; o navegador pode manter o visual antigo em cache.');
 const showcaseAssets = [...html.matchAll(/image:'(\/assets\/showcase\/[^']+)'/g)].map(match => match[1]);
 assert(showcaseAssets.length === 8, `Esperadas 8 telas reais no carrossel; encontradas ${showcaseAssets.length}.`);
