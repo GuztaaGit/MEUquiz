@@ -351,14 +351,14 @@ h1,h2,h3,h4{letter-spacing:-.035em}
         <button type="button" class="auth-tab" role="tab" aria-selected="false" onclick="switchTab('register')">Cadastrar</button>
       </div>
       <div id="lf">
-        <div class="field"><label>E-mail</label><input type="email" id="le" autocomplete="email" placeholder="seu@email.com"/></div>
-        <div class="field"><label>Senha</label><input type="password" id="lp" autocomplete="current-password" placeholder="••••••••"/></div>
+        <div class="field"><label>E-mail</label><input type="email" id="le" autocomplete="email" placeholder="seu@email.com" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+        <div class="field"><label>Senha</label><input type="password" id="lp" autocomplete="current-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/></div>
         <div class="err" id="lerr" role="alert" aria-live="polite">E-mail ou senha incorretos.</div>
         <button class="btn btn-primary" onclick="doLogin()" style="margin-top:.5rem">Entrar →</button>
         <div class="auth-helper-row"><button class="otp-link" onclick="showForgotPassword()">Esqueci minha senha</button></div>
       </div>
       <div id="rf" style="display:none">
-        <div id="register-fields"><div class="field"><label>Nome</label><input type="text" id="rn" autocomplete="name" maxlength="80" placeholder="Seu nome"/></div><div class="field"><label>E-mail</label><input type="email" id="re" autocomplete="email" placeholder="seu@email.com"/></div><div class="field"><label>Senha</label><input type="password" id="rp" autocomplete="new-password" minlength="8" placeholder="mín. 8 caracteres"/></div><div class="err" id="rerr" role="alert" aria-live="polite">Preencha todos os campos.</div><button class="btn btn-primary" onclick="doRegister()" id="register-btn" style="margin-top:.5rem">Criar conta →</button></div>
+        <div id="register-fields"><div class="field"><label>Nome</label><input type="text" id="rn" autocomplete="name" maxlength="80" placeholder="Seu nome" onkeydown="if(event.key==='Enter')doRegister()"/></div><div class="field"><label>E-mail</label><input type="email" id="re" autocomplete="email" placeholder="seu@email.com" onkeydown="if(event.key==='Enter')doRegister()"/></div><div class="field"><label>Senha</label><input type="password" id="rp" autocomplete="new-password" minlength="8" placeholder="mín. 8 caracteres" onkeydown="if(event.key==='Enter')doRegister()"/></div><div class="err" id="rerr" role="alert" aria-live="polite">Preencha todos os campos.</div><button class="btn btn-primary" onclick="doRegister()" id="register-btn" style="margin-top:.5rem">Criar conta →</button></div>
         <div class="otp-box" id="signup-confirmation"><div class="password-panel-icon">📩</div><h3>Confirme seu e-mail</h3><p>Enviamos uma mensagem para <strong id="confirmation-email"></strong>. Abra o e-mail e clique no botão <strong>Confirmar cadastro</strong>.</p><div class="email-confirm-card"><strong>Não precisa digitar código.</strong><br><span style="font-size:.72rem;color:var(--text2)">Depois da confirmação, você voltará ao ElectroLearn para entrar.</span></div><div class="otp-actions"><button class="otp-link" onclick="resendSignupConfirmation()">Reenviar e-mail</button><button class="otp-link" onclick="changeSignupEmail()">Trocar e-mail</button></div></div>
       </div>
       <div class="password-panel" id="forgot-password"><div class="password-panel-icon">🔐</div><h3>Recuperar senha</h3><p>Informe seu e-mail e enviaremos um link seguro para criar uma nova senha.</p><div class="field"><label>E-mail</label><input type="email" id="reset-email" placeholder="seu@email.com" onkeydown="if(event.key==='Enter')requestPasswordReset()"/></div><div class="err" id="reset-error"></div><button class="btn btn-primary" id="reset-send" onclick="requestPasswordReset()">Enviar link de recuperação</button><div class="otp-actions"><button class="otp-link" onclick="returnToLogin()">← Voltar para o login</button></div></div>
@@ -1664,15 +1664,15 @@ async function doLogin(){
   err.style.display = 'none';
   if(!/^\S+@\S+\.\S+$/.test(email)||!password){err.textContent='Informe seu e-mail e sua senha.';err.style.display='block';return;}
   const button=document.querySelector('#lf .btn-primary');button.disabled=true;button.textContent='Entrando…';
-  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-  button.disabled=false;button.textContent='Entrar →';
-  if (error) {
-    err.textContent = friendlyAuthError(error,'login');
-    err.style.display = 'block';
-    return;
-  }
-  currentSession = data.session;
-  await enterAuthenticatedApp(data.user);
+  try{
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if(error){err.textContent=friendlyAuthError(error,'login');err.style.display='block';return;}
+    currentSession=data.session;
+    await enterAuthenticatedApp(data.user);
+  }catch(error){
+    err.textContent='Não conseguimos conectar agora. Confira sua internet e tente novamente.';
+    err.style.display='block';
+  }finally{button.disabled=false;button.textContent='Entrar →';}
 }
 
 async function doRegister(){
@@ -1687,25 +1687,25 @@ async function doRegister(){
   }
   const registerButton = document.getElementById('register-btn');
   registerButton.disabled = true; registerButton.textContent = 'Enviando confirmação…';
-  const { data, error } = await supabaseClient.auth.signUp({
-    email, password, options: { data: { name }, emailRedirectTo: `${location.origin}${location.pathname}` }
-  });
-  registerButton.disabled = false; registerButton.textContent = 'Criar conta →';
-  if (error) {
-    err.textContent = friendlyAuthError(error,'register');
-    err.style.display = 'block';
-    return;
-  }
-  err.style.display = 'none';
-  if (!data.session) {
-    pendingSignupEmail = email;
-    document.getElementById('register-fields').style.display = 'none';
-    document.getElementById('signup-confirmation').classList.add('show');
-    document.getElementById('confirmation-email').textContent = email;
-    return;
-  }
-  await supabaseClient.auth.signOut();
-  switchTab('login');toast('Conta criada. Agora entre com seu e-mail e senha.','ok');
+  try{
+    const { data, error } = await supabaseClient.auth.signUp({
+      email, password, options: { data: { name }, emailRedirectTo: location.origin + location.pathname }
+    });
+    if(error){err.textContent=friendlyAuthError(error,'register');err.style.display='block';return;}
+    err.style.display='none';
+    if(!data.session){
+      pendingSignupEmail=email;
+      document.getElementById('register-fields').style.display='none';
+      document.getElementById('signup-confirmation').classList.add('show');
+      document.getElementById('confirmation-email').textContent=email;
+      return;
+    }
+    await supabaseClient.auth.signOut();
+    switchTab('login');toast('Conta criada. Agora entre com seu e-mail e senha.','ok');
+  }catch(error){
+    err.textContent='Não conseguimos enviar a confirmação agora. Confira sua internet e tente novamente.';
+    err.style.display='block';
+  }finally{registerButton.disabled=false;registerButton.textContent='Criar conta →';}
 }
 
 async function resendSignupConfirmation(){
