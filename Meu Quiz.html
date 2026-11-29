@@ -320,12 +320,19 @@ h1,h2,h3,h4{letter-spacing:-.035em}
 }
 </style>
 <link rel="stylesheet" href="/assets/professional.css?v=2acc74213af2"/>
+<style>
+.analytics-consent{position:fixed;z-index:5001;left:1rem;right:1rem;bottom:1rem;margin:auto;max-width:980px;display:flex;align-items:center;gap:1rem;padding:1rem 1.1rem;border:1px solid var(--border2);border-radius:16px;background:rgba(13,18,34,.97);box-shadow:0 16px 50px rgba(0,0,0,.45);backdrop-filter:blur(16px)}
+.analytics-consent p{font-size:.73rem;color:var(--text2);line-height:1.5;margin-top:.25rem}.analytics-consent-actions{display:flex;gap:.5rem;flex-shrink:0}
+@media(max-width:650px){.analytics-consent{left:.6rem;right:.6rem;bottom:86px;display:flex;flex-direction:column;align-items:stretch;padding:.85rem}.analytics-consent-actions{display:grid;grid-template-columns:1fr 1fr}.analytics-consent-actions .btn{width:100%;font-size:.72rem;padding:.6rem}}
+.conv-wrap{max-width:1180px;margin:0 auto}.conv-toolbar{display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem}.conv-controls{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap}.conv-control{border:1px solid var(--border2);background:var(--card);color:var(--text2);padding:.5rem .75rem;border-radius:999px;cursor:pointer}.conv-control.active{background:var(--accent);color:#fff;border-color:var(--accent)}.conv-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;margin-bottom:1rem}.conv-card{background:linear-gradient(145deg,var(--card),var(--bg2));border:1px solid var(--border);border-radius:15px;padding:1rem}.conv-card .k{font-size:.72rem;color:var(--text2)}.conv-card .v{font-family:'Syne',sans-serif;font-size:1.55rem;font-weight:800;margin:.35rem 0}.conv-card .s{font-size:.68rem;color:var(--text2)}.conv-section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1rem;margin-bottom:.8rem}.conv-section h3{font-size:1rem;margin-bottom:.8rem}.conv-funnel-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(100px,2fr) 70px 65px;gap:.65rem;align-items:center;padding:.65rem 0;border-bottom:1px solid var(--border);font-size:.78rem}.conv-funnel-row:last-child{border-bottom:0}.conv-bar-track{height:10px;background:var(--bg2);border-radius:99px;overflow:hidden}.conv-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px}.conv-daily{display:grid;grid-template-columns:repeat(7,1fr);gap:.5rem;align-items:end;min-height:170px}.conv-day{display:flex;flex-direction:column;align-items:center;gap:.35rem;font-size:.64rem;color:var(--text2)}.conv-day-bars{height:130px;width:100%;display:flex;align-items:end;justify-content:center;gap:3px}.conv-day-bars i{width:18%;max-width:18px;border-radius:5px 5px 0 0;min-height:2px}.conv-legend{display:flex;gap:.8rem;flex-wrap:wrap;font-size:.68rem;color:var(--text2);margin-bottom:.6rem}.conv-legend span:before{content:'';display:inline-block;width:8px;height:8px;background:var(--accent);border-radius:2px;margin-right:.35rem}.conv-list{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}.conv-list-item{padding:.75rem;border-radius:11px;background:var(--bg2);border:1px solid var(--border)}.conv-list-item strong{display:block;font-size:.8rem}.conv-list-item span{font-size:.7rem;color:var(--text2)}.conv-empty{padding:1.3rem;text-align:center;color:var(--text2);font-size:.8rem}.conv-note{font-size:.7rem;color:var(--text2);line-height:1.5;margin-top:.7rem}.conv-error{padding:1rem;border:1px solid rgba(248,113,113,.35);border-radius:12px;color:var(--red)}@media(max-width:780px){.conv-grid{grid-template-columns:repeat(2,1fr)}.conv-funnel-row{grid-template-columns:1fr 1.3fr 55px 50px;gap:.4rem;font-size:.68rem}.conv-list{grid-template-columns:1fr 1fr}}@media(max-width:440px){.conv-funnel-row{grid-template-columns:1fr 1fr 50px}.conv-funnel-row .conv-rate{display:none}.conv-list{grid-template-columns:1fr}.conv-daily{gap:.2rem}.conv-day-bars i{width:24%}}
+</style>
 </head>
 <body>
 
 <div id="auth-screen" class="screen active">
   <div class="auth-bg"></div><div class="auth-grid"></div>
   <div class="public-landing" id="public-landing">
+  <div class="analytics-consent" id="analytics-consent" role="dialog" aria-label="Preferências de métricas anônimas" style="display:none"><div><strong>📊 Ajude a melhorar o ElectroLearn</strong><p>Medimos anonimamente etapas de visita, cadastro e pagamento. Não registramos nome, e-mail, IP ou conteúdo digitado. Você pode recusar.</p></div><div class="analytics-consent-actions"><button type="button" class="btn btn-ghost btn-sm" onclick="setAnalyticsConsent(false)">Não aceitar</button><button type="button" class="btn btn-primary btn-sm" onclick="setAnalyticsConsent(true)">Aceitar métricas</button></div></div>
     <header class="sales-wrap sales-header"><div class="sales-brand">⚡ Electro<span>Learn</span></div><div class="sales-header-actions"><button class="btn btn-ghost" onclick="document.getElementById('recursos').scrollIntoView({behavior:'smooth'})">Conhecer</button><button class="btn btn-primary" onclick="openAuth('login')">Entrar</button></div></header>
     <main>
       <section class="sales-wrap sales-hero"><div><span class="sales-kicker">⚡ Do básico à prática profissional</span><h1>Aprenda elétrica com um caminho <span class="sales-gradient">claro e completo.</span></h1><p class="sales-hero-copy">Estude eletrotécnica em 60 níveis, pratique com quizzes inteligentes e conte com um Tutor de IA para explicar cálculos, circuitos, imagens e PDFs.</p><div class="sales-cta"><button class="btn btn-primary" onclick="openAuth('register')">Criar conta e começar →</button><button class="btn btn-ghost" onclick="document.getElementById('planos').scrollIntoView({behavior:'smooth'})">Ver planos</button></div><p class="sales-note">Cadastro com confirmação por e-mail • Pagamento seguro pelo Asaas</p></div><div class="product-showcase" id="product-showcase" role="region" aria-roledescription="carrossel" aria-label="Conheça as abas reais do ElectroLearn" tabindex="0"><div class="showcase-window"><div class="showcase-chrome"><span class="showcase-chrome-dots"><i></i><i></i><i></i></span><span id="showcase-screen-label">Tela real · Início</span></div><div class="showcase-media"><img id="showcase-image" src="/assets/showcase/inicio.webp" alt="Tela real da aba Início do ElectroLearn" width="1280" height="720" fetchpriority="high" decoding="async"/></div><button type="button" class="showcase-arrow showcase-prev" onclick="moveShowcase(-1)" aria-label="Mostrar aba anterior">‹</button><button type="button" class="showcase-arrow showcase-next" onclick="moveShowcase(1)" aria-label="Mostrar próxima aba">›</button></div><div class="showcase-copy" aria-live="polite"><div class="showcase-heading"><span class="showcase-icon" id="showcase-icon">🏠</span><div><span class="showcase-eyebrow">Conheça por dentro</span><h2 id="showcase-title">Início</h2></div></div><p id="showcase-description">Mostra seu progresso geral, seus pontos, os níveis concluídos e o próximo conteúdo para você continuar sem se perder.</p><div class="showcase-navigation"><div class="showcase-dots" id="showcase-dots" role="tablist" aria-label="Escolher uma aba do ElectroLearn"></div><span class="showcase-count" id="showcase-count">01 / 08</span></div></div><p class="showcase-hint">Use as setas para conhecer cada área da plataforma.</p></div></section>
@@ -368,6 +375,47 @@ h1,h2,h3,h4{letter-spacing:-.035em}
 </div>
 
 <script>
+// Métricas de conversão opt-in: não coleta nome, e-mail, ID de conta, IP ou URL completa.
+const ANALYTICS_CONSENT_KEY='el_analytics_consent_v1';
+const ANALYTICS_SESSION_KEY='el_analytics_session_v1';
+function analyticsSource(){
+  const utm=new URLSearchParams(location.search).get('utm_source')?.toLowerCase();
+  if(['google','instagram','tiktok','facebook','whatsapp'].includes(utm))return utm;
+  const host=String(document.referrer||'').toLowerCase();
+  if(host.includes('google.'))return 'google';
+  if(host.includes('instagram.'))return 'instagram';
+  if(host.includes('tiktok.'))return 'tiktok';
+  if(host.includes('facebook.')||host.includes('fb.'))return 'facebook';
+  if(host.includes('whatsapp.'))return 'whatsapp';
+  return host?'other':'direct';
+}
+function analyticsSessionId(){
+  let id=sessionStorage.getItem(ANALYTICS_SESSION_KEY);
+  if(!id){id=crypto.randomUUID();sessionStorage.setItem(ANALYTICS_SESSION_KEY,id);}
+  return id;
+}
+function trackAnalytics(event,details={}){
+  if(localStorage.getItem(ANALYTICS_CONSENT_KEY)!=='yes')return;
+  const allowedEvents=['landing_view','pricing_view','pricing_click','plan_selected','signup_start','login_start','signup_submit','signup_email_sent','signup_error','login_success','account_accessed','checkout_start','checkout_redirect','checkout_error','payment_return_success','payment_return_cancel','payment_return_expired','payment_confirmed'];
+  if(!allowedEvents.includes(event))return;
+  const plan=['weekly','monthly'].includes(details.plan)?details.plan:null;
+  const method=['pix','card'].includes(details.method)?details.method:null;
+  const payload={sessionId:analyticsSessionId(),event,plan,method,source:analyticsSource(),device:matchMedia('(max-width: 760px)').matches?'mobile':'desktop'};
+  fetch('/api/analytics/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true}).catch(()=>{});
+}
+function analyticsConsent(){
+  const banner=document.getElementById('analytics-consent');
+  if(!banner)return;
+  const choice=localStorage.getItem(ANALYTICS_CONSENT_KEY);
+  banner.style.display=choice?'none':'flex';
+  if(choice==='yes')trackAnalytics('landing_view');
+}
+function setAnalyticsConsent(value){
+  localStorage.setItem(ANALYTICS_CONSENT_KEY,value?'yes':'no');
+  document.getElementById('analytics-consent').style.display='none';
+  if(value){analyticsSessionId();trackAnalytics('landing_view');}
+}
+analyticsConsent();
 const SHOWCASE_SLIDES = [
   {id:'inicio',icon:'🏠',title:'Início',image:'/assets/showcase/inicio.webp',description:'Mostra seu progresso geral, seus pontos, os níveis concluídos e o próximo conteúdo para você continuar sem se perder.'},
   {id:'tutor-ia',icon:'🤖',title:'Tutor IA',image:'/assets/showcase/tutor-ia.webp',description:'Tire dúvidas de elétrica, peça explicações passo a passo e envie imagens ou PDFs para o Tutor analisar com você.'},
@@ -825,7 +873,7 @@ function closeAuth(){
 }
 const LEGAL_COPY={
   terms:{title:'Termos de uso',html:`<p>Última atualização: 18/08/2026.</p><h3>Uso da plataforma</h3><p>O ElectroLearn oferece conteúdo educacional de apoio em eletrotécnica. O acesso é pessoal e intransferível. A plataforma não substitui formação profissional, certificação, normas técnicas, supervisão ou profissional legalmente habilitado.</p><h3>Segurança elétrica</h3><p>Não execute intervenções em circuitos energizados com base apenas no conteúdo da plataforma. Respeite capacitação, autorização, bloqueio, verificação de ausência de tensão, EPIs, normas e legislação aplicáveis.</p><h3>Assinatura e conduta</h3><p>O cartão possui renovação automática até o cancelamento; o PIX libera somente o período adquirido. É proibido compartilhar conta, fraudar pontuação, atacar a plataforma ou publicar conteúdo ilegal, discriminatório ou abusivo.</p>`},
-  privacy:{title:'Privacidade',html:`<p>Última atualização: 18/08/2026.</p><p>Tratamos nome, e-mail, autenticação, plano, vencimento, progresso, mensagens de suporte, feedback e publicações na comunidade para fornecer o serviço, liberar acesso, prestar suporte, moderar a comunidade e melhorar o aprendizado.</p><p>Usamos fornecedores necessários à operação, como Supabase, Vercel, Asaas e o provedor do Tutor IA. Não vendemos dados pessoais. Pagamentos são processados pelo Asaas; o ElectroLearn não armazena o número completo do cartão.</p><p>Você pode solicitar acesso, correção ou exclusão de seus dados pelo e-mail <a href="mailto:gustavodivino886@gmail.com">gustavodivino886@gmail.com</a>. Alguns registros de pagamento poderão ser mantidos pelo prazo exigido por lei.</p>`},
+  privacy:{title:'Privacidade',html:`<p>Última atualização: 18/08/2026.</p><p>Tratamos nome, e-mail, autenticação, plano, vencimento, progresso, mensagens de suporte, feedback e publicações na comunidade para fornecer o serviço, liberar acesso, prestar suporte, moderar a comunidade e melhorar o aprendizado.</p><p>Com sua autorização, também registramos métricas anônimas de conversão (visita, cliques em planos, início/conclusão do cadastro, checkout e confirmação de pagamento), usando um identificador aleatório temporário de sessão. Não coletamos nome, e-mail, IP, URL completa de origem nem conteúdo digitado nessas métricas. Você pode recusar ou retirar a autorização pelo armazenamento do navegador; os registros de métricas são mantidos por até 90 dias.</p><p>Usamos fornecedores necessários à operação, como Supabase, Vercel, Asaas e o provedor do Tutor IA. Não vendemos dados pessoais. Pagamentos são processados pelo Asaas; o ElectroLearn não armazena o número completo do cartão.</p><p>Você pode solicitar acesso, correção ou exclusão de seus dados pelo e-mail <a href="mailto:gustavodivino886@gmail.com">gustavodivino886@gmail.com</a>. Alguns registros de pagamento poderão ser mantidos pelo prazo exigido por lei.</p>`},
   refund:{title:'Cancelamento e reembolso',html:`<p>Última atualização: 18/08/2026.</p><h3>Renovação</h3><p>Assinaturas recorrentes no cartão podem ter a renovação cancelada em <b>Perfil → Minha assinatura</b>. O acesso já pago permanece disponível até o vencimento mostrado no perfil. Pagamentos por PIX não renovam automaticamente.</p><h3>Reembolso</h3><p>Solicitações devem ser enviadas para <a href="mailto:gustavodivino886@gmail.com">gustavodivino886@gmail.com</a> com o e-mail da conta e a identificação da cobrança. Elas serão analisadas conforme a legislação aplicável, incluindo o direito de arrependimento quando cabível.</p>`}
 };
 function openLegal(type){const item=LEGAL_COPY[type];if(!item)return;document.getElementById('legal-title').textContent=item.title;document.getElementById('legal-content').innerHTML=item.html;document.getElementById('legal-modal').classList.add('show');}
