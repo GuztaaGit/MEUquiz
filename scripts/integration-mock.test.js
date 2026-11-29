@@ -6,6 +6,7 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = 'mock-service-role-key';
 process.env.QUIZ_SIGNING_SECRET = 'mock-quiz-signing-secret-with-enough-entropy';
 process.env.GEMINI_API_KEY = 'mock-gemini-key';
 process.env.ADMIN_EMAILS = 'admin@electrolearn.test';
+process.env.ASAAS_API_KEY = 'mock-asaas-key';
 
 const axios = require('axios');
 
