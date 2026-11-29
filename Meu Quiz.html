@@ -394,7 +394,7 @@ function analyticsSessionId(){
 }
 function trackAnalytics(event,details={}){
   if(localStorage.getItem(ANALYTICS_CONSENT_KEY)!=='yes')return;
-  const allowedEvents=['landing_view','pricing_view','pricing_click','plan_selected','signup_start','login_start','signup_submit','signup_email_sent','signup_error','login_success','account_accessed','checkout_start','checkout_redirect','checkout_error','payment_return_success','payment_return_cancel','payment_return_expired','payment_confirmed'];
+  const allowedEvents=['landing_view','pricing_view','pricing_click','plan_selected','signup_start','login_start','signup_submit','signup_email_sent','signup_error','login_success','account_accessed','signup_confirmed','checkout_start','checkout_redirect','checkout_error','payment_return_success','payment_return_cancel','payment_return_expired','payment_confirmed'];
   if(!allowedEvents.includes(event))return;
   const plan=['weekly','monthly'].includes(details.plan)?details.plan:null;
   const method=['pix','card'].includes(details.method)?details.method:null;
