@@ -30,6 +30,10 @@ assert(new Set(ids).size === ids.length, 'Existem IDs HTML duplicados.');
 assert(!/\bcontenteditable\s*=|document\.designMode/i.test(html), 'Existe uma área editável acidentalmente na interface.');
 assert((professionalCss.match(/\{/g) || []).length === (professionalCss.match(/\}/g) || []).length, 'O CSS profissional possui chaves desbalanceadas.');
 assert(/<button[^>]+class="auth-tab/.test(html), 'As abas de autenticação não usam controles acessíveis.');
+assert(html.includes("openAuth('register','weekly')") && html.includes("openAuth('register','monthly')"), 'Os CTAs de plano não preservam a escolha semanal/mensal ao abrir o cadastro.');
+assert(html.includes("sessionStorage.setItem('el_checkout_plan',plan)"), 'A escolha do plano não é persistida durante o fluxo de cadastro/login.');
+assert(html.includes('id="selected-plan-note"') && html.includes('Plano escolhido no início'), 'A escolha do plano não é comunicada ao usuário durante o cadastro e checkout.');
+assert(html.includes("selectedPlan==='weekly'") && html.includes("selectedPlan==='monthly'"), 'O checkout não destaca o plano escolhido previamente.');
 
 assert(html.includes('/assets/professional.css'), 'O design profissional não está vinculado ao HTML.');
 assert(html.includes('MOTIVATION_SLOT_MS=30*60*1000'), 'As frases motivacionais não estão configuradas para mudar a cada 30 minutos.');
