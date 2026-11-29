@@ -75,6 +75,17 @@ assert(professionalCss.includes('.main-nav.mobile-open') && professionalCss.incl
 assert(professionalCss.includes('right:0;top:calc(78px + env(safe-area-inset-top))'), 'Os atalhos móveis não estão fixados no canto superior direito.');
 assert(server.includes("app.use('/assets'"), 'O servidor não está entregando os arquivos visuais.');
 assert(server.includes('sealQuizAttempt') && server.includes('openQuizAttempt'), 'O gabarito do quiz não está protegido por token opaco.');
+assert(server.includes("app.post('/api/analytics/events'") && server.includes("app.get('/api/admin/conversion-analytics'"), 'API de métricas anônimas e painel ADM não estão implementados.');
+assert(server.includes('ANALYTICS_EVENTS') && server.includes('conversion_analytics_events'), 'API de métricas não valida eventos nem grava no schema dedicado.');
+assert(server.includes('90*86400000') && server.includes('cleanupConversionAnalytics'), 'Retenção de métricas não está limitada a 90 dias.');
+assert(html.includes('el_analytics_consent_v1') && html.includes('Aceitar métricas') && html.includes('Não aceitar'), 'O rastreamento anônimo não exige consentimento opt-in.');
+assert(html.includes('openAnalyticsPreferences') && html.includes('Preferências de métricas'), 'O usuário não consegue reabrir e alterar a preferência de métricas.');
+assert(html.includes('analyticsSessionId') && html.includes('crypto.randomUUID()'), 'A sessão de analytics não usa ID aleatório temporário.');
+assert(html.includes('trackAnalytics(\'checkout_start\'') && html.includes('trackAnalytics(\'payment_confirmed\''), 'Eventos de checkout/pagamento não estão instrumentados.');
+assert(html.includes('renderAdminAnalytics') && html.includes('Funil de conversão') && html.includes('exportConversionCSV'), 'O painel ADM não exibe funil e exportação CSV.');
+assert(schema.includes('conversion_analytics_events') && schema.includes('enable row level security'), 'Schema não contém a tabela de analytics protegida por RLS.');
+assert(schema.includes('revoke all on public.conversion_analytics_events from public, anon, authenticated'), 'A tabela de analytics não bloqueia acesso direto aos usuários.');
+
 assert(server.includes("/api/learning/levels/:levelId/lessons/:lessonIndex/complete"), 'A conclusão segura de aula não está implementada.');
 assert(schema.includes('lesson_progress') && schema.includes('quiz_scores'), 'O schema não contém o progresso por aula e quiz.');
 assert(!/(sk-proj-|AIza[\w-]{20,}|SUPABASE_SERVICE_ROLE_KEY\s*=\s*['"][^'"]+)/.test(`${html}\n${server}\n${schema}`), 'Possível chave secreta encontrada no código versionado.');

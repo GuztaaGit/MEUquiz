@@ -320,12 +320,19 @@ h1,h2,h3,h4{letter-spacing:-.035em}
 }
 </style>
 <link rel="stylesheet" href="/assets/professional.css?v=2acc74213af2"/>
+<style>
+.analytics-consent{position:fixed;z-index:5001;left:1rem;right:1rem;bottom:1rem;margin:auto;max-width:980px;display:flex;align-items:center;gap:1rem;padding:1rem 1.1rem;border:1px solid var(--border2);border-radius:16px;background:rgba(13,18,34,.97);box-shadow:0 16px 50px rgba(0,0,0,.45);backdrop-filter:blur(16px)}
+.analytics-consent p{font-size:.73rem;color:var(--text2);line-height:1.5;margin-top:.25rem}.analytics-consent-actions{display:flex;gap:.5rem;flex-shrink:0}
+@media(max-width:650px){.analytics-consent{left:.6rem;right:.6rem;bottom:86px;display:flex;flex-direction:column;align-items:stretch;padding:.85rem}.analytics-consent-actions{display:grid;grid-template-columns:1fr 1fr}.analytics-consent-actions .btn{width:100%;font-size:.72rem;padding:.6rem}}
+.conv-wrap{max-width:1180px;margin:0 auto}.conv-toolbar{display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem}.conv-controls{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap}.conv-control{border:1px solid var(--border2);background:var(--card);color:var(--text2);padding:.5rem .75rem;border-radius:999px;cursor:pointer}.conv-control.active{background:var(--accent);color:#fff;border-color:var(--accent)}.conv-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;margin-bottom:1rem}.conv-card{background:linear-gradient(145deg,var(--card),var(--bg2));border:1px solid var(--border);border-radius:15px;padding:1rem}.conv-card .k{font-size:.72rem;color:var(--text2)}.conv-card .v{font-family:'Syne',sans-serif;font-size:1.55rem;font-weight:800;margin:.35rem 0}.conv-card .s{font-size:.68rem;color:var(--text2)}.conv-section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1rem;margin-bottom:.8rem}.conv-section h3{font-size:1rem;margin-bottom:.8rem}.conv-funnel-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(100px,2fr) 70px 65px;gap:.65rem;align-items:center;padding:.65rem 0;border-bottom:1px solid var(--border);font-size:.78rem}.conv-funnel-row:last-child{border-bottom:0}.conv-bar-track{height:10px;background:var(--bg2);border-radius:99px;overflow:hidden}.conv-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px}.conv-daily{display:grid;grid-template-columns:repeat(7,1fr);gap:.5rem;align-items:end;min-height:170px}.conv-day{display:flex;flex-direction:column;align-items:center;gap:.35rem;font-size:.64rem;color:var(--text2)}.conv-day-bars{height:130px;width:100%;display:flex;align-items:end;justify-content:center;gap:3px}.conv-day-bars i{width:18%;max-width:18px;border-radius:5px 5px 0 0;min-height:2px}.conv-legend{display:flex;gap:.8rem;flex-wrap:wrap;font-size:.68rem;color:var(--text2);margin-bottom:.6rem}.conv-legend span:before{content:'';display:inline-block;width:8px;height:8px;background:var(--accent);border-radius:2px;margin-right:.35rem}.conv-legend span:nth-child(2):before{background:var(--accent2)}.conv-legend span:nth-child(3):before{background:var(--amber)}.conv-legend span:nth-child(4):before{background:var(--green)}.conv-list{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}.conv-list-item{padding:.75rem;border-radius:11px;background:var(--bg2);border:1px solid var(--border)}.conv-list-item strong{display:block;font-size:.8rem}.conv-list-item span{font-size:.7rem;color:var(--text2)}.conv-empty{padding:1.3rem;text-align:center;color:var(--text2);font-size:.8rem}.conv-note{font-size:.7rem;color:var(--text2);line-height:1.5;margin-top:.7rem}.conv-error{padding:1rem;border:1px solid rgba(248,113,113,.35);border-radius:12px;color:var(--red)}@media(max-width:780px){.conv-grid{grid-template-columns:repeat(2,1fr)}.conv-funnel-row{grid-template-columns:1fr 1.3fr 55px 50px;gap:.4rem;font-size:.68rem}.conv-list{grid-template-columns:1fr 1fr}}@media(max-width:440px){.conv-funnel-row{grid-template-columns:1fr 1fr 50px}.conv-funnel-row .conv-rate{display:none}.conv-list{grid-template-columns:1fr}.conv-daily{gap:.2rem}.conv-day-bars i{width:24%}}
+</style>
 </head>
 <body>
 
 <div id="auth-screen" class="screen active">
   <div class="auth-bg"></div><div class="auth-grid"></div>
   <div class="public-landing" id="public-landing">
+  <div class="analytics-consent" id="analytics-consent" role="dialog" aria-label="Preferências de métricas anônimas" style="display:none"><div><strong>📊 Ajude a melhorar o ElectroLearn</strong><p>Medimos anonimamente etapas de visita, cadastro e pagamento. Não registramos nome, e-mail, IP ou conteúdo digitado. Você pode recusar.</p></div><div class="analytics-consent-actions"><button type="button" class="btn btn-ghost btn-sm" onclick="setAnalyticsConsent(false)">Não aceitar</button><button type="button" class="btn btn-primary btn-sm" onclick="setAnalyticsConsent(true)">Aceitar métricas</button></div></div>
     <header class="sales-wrap sales-header"><div class="sales-brand">⚡ Electro<span>Learn</span></div><div class="sales-header-actions"><button class="btn btn-ghost" onclick="document.getElementById('recursos').scrollIntoView({behavior:'smooth'})">Conhecer</button><button class="btn btn-primary" onclick="openAuth('login')">Entrar</button></div></header>
     <main>
       <section class="sales-wrap sales-hero"><div><span class="sales-kicker">⚡ Do básico à prática profissional</span><h1>Aprenda elétrica com um caminho <span class="sales-gradient">claro e completo.</span></h1><p class="sales-hero-copy">Estude eletrotécnica em 60 níveis, pratique com quizzes inteligentes e conte com um Tutor de IA para explicar cálculos, circuitos, imagens e PDFs.</p><div class="sales-cta"><button class="btn btn-primary" onclick="openAuth('register')">Criar conta e começar →</button><button class="btn btn-ghost" onclick="document.getElementById('planos').scrollIntoView({behavior:'smooth'})">Ver planos</button></div><p class="sales-note">Cadastro com confirmação por e-mail • Pagamento seguro pelo Asaas</p></div><div class="product-showcase" id="product-showcase" role="region" aria-roledescription="carrossel" aria-label="Conheça as abas reais do ElectroLearn" tabindex="0"><div class="showcase-window"><div class="showcase-chrome"><span class="showcase-chrome-dots"><i></i><i></i><i></i></span><span id="showcase-screen-label">Tela real · Início</span></div><div class="showcase-media"><img id="showcase-image" src="/assets/showcase/inicio.webp" alt="Tela real da aba Início do ElectroLearn" width="1280" height="720" fetchpriority="high" decoding="async"/></div><button type="button" class="showcase-arrow showcase-prev" onclick="moveShowcase(-1)" aria-label="Mostrar aba anterior">‹</button><button type="button" class="showcase-arrow showcase-next" onclick="moveShowcase(1)" aria-label="Mostrar próxima aba">›</button></div><div class="showcase-copy" aria-live="polite"><div class="showcase-heading"><span class="showcase-icon" id="showcase-icon">🏠</span><div><span class="showcase-eyebrow">Conheça por dentro</span><h2 id="showcase-title">Início</h2></div></div><p id="showcase-description">Mostra seu progresso geral, seus pontos, os níveis concluídos e o próximo conteúdo para você continuar sem se perder.</p><div class="showcase-navigation"><div class="showcase-dots" id="showcase-dots" role="tablist" aria-label="Escolher uma aba do ElectroLearn"></div><span class="showcase-count" id="showcase-count">01 / 08</span></div></div><p class="showcase-hint">Use as setas para conhecer cada área da plataforma.</p></div></section>
@@ -335,7 +342,7 @@ h1,h2,h3,h4{letter-spacing:-.035em}
       <section class="sales-section"><div class="sales-wrap"><div class="section-head"><span class="eyebrow">Dúvidas frequentes</span><h2>Antes de começar</h2></div><div class="faq-list"><details><summary>Preciso entender de elétrica para começar?</summary><p>Não. A trilha começa nos conceitos fundamentais e avança progressivamente.</p></details><details><summary>Quando meu acesso é liberado?</summary><p>Após a confirmação real do pagamento pelo Asaas. O PIX costuma ser confirmado rapidamente; no cartão, depende da aprovação da operadora.</p></details><details><summary>O PIX renova automaticamente?</summary><p>Não. No PIX, você compra o período escolhido e renova manualmente ao vencer. A renovação automática é oferecida no cartão recorrente.</p></details><details><summary>Posso usar pelo celular?</summary><p>Sim. O ElectroLearn se adapta ao celular, tablet e computador.</p></details><details><summary>O Tutor substitui um profissional habilitado?</summary><p>Não. Ele é um apoio educacional. Trabalhos com risco elétrico devem seguir normas e ser realizados por profissional habilitado.</p></details></div></div></section>
       <section class="sales-section"><div class="sales-wrap sales-final"><h2>Seu próximo nível começa agora.</h2><p>Crie sua conta, escolha seu plano e avance no mundo da elétrica com uma trilha feita para manter você em movimento.</p><button class="btn btn-primary" onclick="openAuth('register')">Criar conta e começar →</button></div></section>
     </main>
-    <footer class="sales-wrap sales-footer"><span>© 2026 ElectroLearn. Conteúdo educacional.</span><div class="legal-links"><button class="legal-link" onclick="openLegal('terms')">Termos de uso</button><button class="legal-link" onclick="openLegal('privacy')">Privacidade</button><button class="legal-link" onclick="openLegal('refund')">Cancelamento e reembolso</button><a class="legal-link" href="mailto:gustavodivino886@gmail.com">Contato</a></div><span>Pagamento processado com segurança pelo Asaas.</span></footer>
+    <footer class="sales-wrap sales-footer"><span>© 2026 ElectroLearn. Conteúdo educacional.</span><div class="legal-links"><button class="legal-link" onclick="openLegal('terms')">Termos de uso</button><button class="legal-link" onclick="openLegal('privacy')">Privacidade</button><button class="legal-link" onclick="openAnalyticsPreferences()">Preferências de métricas</button><button class="legal-link" onclick="openLegal('refund')">Cancelamento e reembolso</button><a class="legal-link" href="mailto:gustavodivino886@gmail.com">Contato</a></div><span>Pagamento processado com segurança pelo Asaas.</span></footer>
 <div class="sales-mobile-cta" aria-label="Acesso à EletroLearn"><div class="cta-copy"><strong>Comece a aprender elétrica ⚡</strong><small>Planos a partir de R$ 21,90</small></div><button class="btn btn-primary" onclick="openAuth('register')">Começar</button></div>
   <div class="auth-box" id="auth-box">
     <button class="auth-close" onclick="closeAuth()">← Voltar para apresentação</button>
@@ -368,6 +375,48 @@ h1,h2,h3,h4{letter-spacing:-.035em}
 </div>
 
 <script>
+// Métricas de conversão opt-in: não coleta nome, e-mail, ID de conta, IP ou URL completa.
+const ANALYTICS_CONSENT_KEY='el_analytics_consent_v1';
+const ANALYTICS_SESSION_KEY='el_analytics_session_v1';
+let analyticsPricingTracked=false;
+function analyticsSource(){
+  const stored=sessionStorage.getItem('el_analytics_source_v1');if(stored&&['direct','google','instagram','tiktok','facebook','whatsapp','other'].includes(stored))return stored;
+  const utm=new URLSearchParams(location.search).get('utm_source')?.toLowerCase();
+  const host=String(document.referrer||'').toLowerCase();
+  const resolved=['google','instagram','tiktok','facebook','whatsapp'].includes(utm)?utm:
+    host.includes('google.')?'google':host.includes('instagram.')?'instagram':host.includes('tiktok.')?'tiktok':
+    (host.includes('facebook.')||host.includes('fb.'))?'facebook':host.includes('whatsapp.')?'whatsapp':host?'other':'direct';
+  sessionStorage.setItem('el_analytics_source_v1',resolved);return resolved;
+}
+function analyticsSessionId(){
+  let id=sessionStorage.getItem(ANALYTICS_SESSION_KEY);
+  if(!id){id=crypto.randomUUID();sessionStorage.setItem(ANALYTICS_SESSION_KEY,id);}
+  return id;
+}
+function trackAnalytics(event,details={}){
+  if(localStorage.getItem(ANALYTICS_CONSENT_KEY)!=='yes')return;
+  const allowedEvents=['landing_view','pricing_view','pricing_click','plan_selected','signup_start','login_start','signup_submit','signup_email_sent','signup_error','login_success','account_accessed','signup_confirmed','checkout_start','checkout_redirect','checkout_error','payment_return_success','payment_return_cancel','payment_return_expired','payment_confirmed'];
+  if(!allowedEvents.includes(event))return;
+  const plan=['weekly','monthly'].includes(details.plan)?details.plan:null;
+  const method=['pix','card'].includes(details.method)?details.method:null;
+  const payload={sessionId:analyticsSessionId(),event,plan,method,source:analyticsSource(),device:matchMedia('(max-width: 760px)').matches?'mobile':'desktop'};
+  fetch('/api/analytics/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true}).catch(()=>{});
+}
+function analyticsConsent(){
+  const banner=document.getElementById('analytics-consent');
+  if(!banner)return;
+  const choice=localStorage.getItem(ANALYTICS_CONSENT_KEY);
+  banner.style.display=choice?'none':'flex';
+  if(choice==='yes')trackAnalytics('landing_view');
+}
+function openAnalyticsPreferences(){const banner=document.getElementById('analytics-consent');if(banner)banner.style.display='flex';}
+function setAnalyticsConsent(value){
+  localStorage.setItem(ANALYTICS_CONSENT_KEY,value?'yes':'no');
+  document.getElementById('analytics-consent').style.display='none';
+  if(value){analyticsSessionId();trackAnalytics('landing_view');const section=document.getElementById('planos'),rect=section?.getBoundingClientRect();if(rect&&rect.top<window.innerHeight&&rect.bottom>0&&!analyticsPricingTracked){analyticsPricingTracked=true;trackAnalytics('pricing_view');}}
+}
+analyticsConsent();
+if('IntersectionObserver' in window){const pricingObserver=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)&&localStorage.getItem(ANALYTICS_CONSENT_KEY)==='yes'&&!analyticsPricingTracked){analyticsPricingTracked=true;trackAnalytics('pricing_view');pricingObserver.disconnect();}},{threshold:.25});const pricingSection=document.getElementById('planos');if(pricingSection)pricingObserver.observe(pricingSection);}
 const SHOWCASE_SLIDES = [
   {id:'inicio',icon:'🏠',title:'Início',image:'/assets/showcase/inicio.webp',description:'Mostra seu progresso geral, seus pontos, os níveis concluídos e o próximo conteúdo para você continuar sem se perder.'},
   {id:'tutor-ia',icon:'🤖',title:'Tutor IA',image:'/assets/showcase/tutor-ia.webp',description:'Tire dúvidas de elétrica, peça explicações passo a passo e envie imagens ou PDFs para o Tutor analisar com você.'},
@@ -813,7 +862,8 @@ let paymentVerificationRunning = false;
 
 // ─── AUTH ───
 function openAuth(tab='login', plan=null){
-  if(['weekly','monthly'].includes(plan)){pendingCheckoutPlan=plan;sessionStorage.setItem('el_checkout_plan',plan);}
+  if(tab==='register'){trackAnalytics('signup_start');}else trackAnalytics('login_start');
+  if(['weekly','monthly'].includes(plan)){pendingCheckoutPlan=plan;sessionStorage.setItem('el_checkout_plan',plan);trackAnalytics('plan_selected',{plan});trackAnalytics('pricing_click',{plan});}
   const landing=document.getElementById('public-landing'),box=document.getElementById('auth-box');
   landing?.classList.add('auth-open');box?.classList.add('show','flash');switchTab(tab);
   const selected=document.getElementById('selected-plan-note');
@@ -825,7 +875,7 @@ function closeAuth(){
 }
 const LEGAL_COPY={
   terms:{title:'Termos de uso',html:`<p>Última atualização: 18/08/2026.</p><h3>Uso da plataforma</h3><p>O ElectroLearn oferece conteúdo educacional de apoio em eletrotécnica. O acesso é pessoal e intransferível. A plataforma não substitui formação profissional, certificação, normas técnicas, supervisão ou profissional legalmente habilitado.</p><h3>Segurança elétrica</h3><p>Não execute intervenções em circuitos energizados com base apenas no conteúdo da plataforma. Respeite capacitação, autorização, bloqueio, verificação de ausência de tensão, EPIs, normas e legislação aplicáveis.</p><h3>Assinatura e conduta</h3><p>O cartão possui renovação automática até o cancelamento; o PIX libera somente o período adquirido. É proibido compartilhar conta, fraudar pontuação, atacar a plataforma ou publicar conteúdo ilegal, discriminatório ou abusivo.</p>`},
-  privacy:{title:'Privacidade',html:`<p>Última atualização: 18/08/2026.</p><p>Tratamos nome, e-mail, autenticação, plano, vencimento, progresso, mensagens de suporte, feedback e publicações na comunidade para fornecer o serviço, liberar acesso, prestar suporte, moderar a comunidade e melhorar o aprendizado.</p><p>Usamos fornecedores necessários à operação, como Supabase, Vercel, Asaas e o provedor do Tutor IA. Não vendemos dados pessoais. Pagamentos são processados pelo Asaas; o ElectroLearn não armazena o número completo do cartão.</p><p>Você pode solicitar acesso, correção ou exclusão de seus dados pelo e-mail <a href="mailto:gustavodivino886@gmail.com">gustavodivino886@gmail.com</a>. Alguns registros de pagamento poderão ser mantidos pelo prazo exigido por lei.</p>`},
+  privacy:{title:'Privacidade',html:`<p>Última atualização: 18/08/2026.</p><p>Tratamos nome, e-mail, autenticação, plano, vencimento, progresso, mensagens de suporte, feedback e publicações na comunidade para fornecer o serviço, liberar acesso, prestar suporte, moderar a comunidade e melhorar o aprendizado.</p><p>Com sua autorização, também registramos métricas anônimas de conversão (visita, cliques em planos, início/conclusão do cadastro, checkout e confirmação de pagamento), usando um identificador aleatório temporário de sessão. Não coletamos nome, e-mail, IP, URL completa de origem nem conteúdo digitado nessas métricas. Você pode recusar ou retirar a autorização pelo armazenamento do navegador; os registros de métricas são mantidos por até 90 dias.</p><p>Usamos fornecedores necessários à operação, como Supabase, Vercel, Asaas e o provedor do Tutor IA. Não vendemos dados pessoais. Pagamentos são processados pelo Asaas; o ElectroLearn não armazena o número completo do cartão.</p><p>Você pode solicitar acesso, correção ou exclusão de seus dados pelo e-mail <a href="mailto:gustavodivino886@gmail.com">gustavodivino886@gmail.com</a>. Alguns registros de pagamento poderão ser mantidos pelo prazo exigido por lei.</p>`},
   refund:{title:'Cancelamento e reembolso',html:`<p>Última atualização: 18/08/2026.</p><h3>Renovação</h3><p>Assinaturas recorrentes no cartão podem ter a renovação cancelada em <b>Perfil → Minha assinatura</b>. O acesso já pago permanece disponível até o vencimento mostrado no perfil. Pagamentos por PIX não renovam automaticamente.</p><h3>Reembolso</h3><p>Solicitações devem ser enviadas para <a href="mailto:gustavodivino886@gmail.com">gustavodivino886@gmail.com</a> com o e-mail da conta e a identificação da cobrança. Elas serão analisadas conforme a legislação aplicável, incluindo o direito de arrependimento quando cabível.</p>`}
 };
 function openLegal(type){const item=LEGAL_COPY[type];if(!item)return;document.getElementById('legal-title').textContent=item.title;document.getElementById('legal-content').innerHTML=item.html;document.getElementById('legal-modal').classList.add('show');}
@@ -1448,7 +1498,48 @@ async function renderAdmin(){
 function daysRemaining(date){if(!date)return 0;return Math.max(0,Math.ceil((new Date(date).getTime()-Date.now())/86400000));}
 function adminStatusLabel(status){return {active:'Ativo',inactive:'Inativo',cancelled:'Cancelado'}[status]||'Inativo';}
 function adminLevelAccessLabel(access){const value=normalizeClientLevelAccess(access);if(value.mode==='all')return 'Todos os 60';if(value.mode==='blocked')return 'Todos bloqueados';if(value.mode==='custom')return `${value.levels.length} selecionado${value.levels.length===1?'':'s'}`;return 'Progressão normal';}
-function adminTabs(active){return `<div class="admin-tabs"><button class="admin-tab ${active==='users'?'active':''}" onclick="renderAdmin()">👥 Usuários</button><button class="admin-tab ${active==='community'?'active':''}" onclick="renderAdminCommunity()">💬 Chat Global</button><button class="admin-tab ${active==='support'?'active':''}" onclick="renderAdminSupport()">🎧 Suporte</button><button class="admin-tab ${active==='feedback'?'active':''}" onclick="renderAdminFeedback()">⭐ Feedbacks</button></div>`;}
+function adminTabs(active){return `<div class="admin-tabs"><button class="admin-tab ${active==='users'?'active':''}" onclick="renderAdmin()">👥 Usuários</button><button class="admin-tab ${active==='analytics'?'active':''}" onclick="renderAdminAnalytics()">📊 Conversão</button><button class="admin-tab ${active==='community'?'active':''}" onclick="renderAdminCommunity()">💬 Chat Global</button><button class="admin-tab ${active==='support'?'active':''}" onclick="renderAdminSupport()">🎧 Suporte</button><button class="admin-tab ${active==='feedback'?'active':''}" onclick="renderAdminFeedback()">⭐ Feedbacks</button></div>`;}
+let conversionAnalyticsData=null;
+async function renderAdminAnalytics(days=window.conversionAnalyticsDays||30){
+  if(!isAdmin){toast('Acesso exclusivo do administrador.','err');return go('dashboard');}
+  window.conversionAnalyticsDays=days;
+  document.getElementById('mc').innerHTML='<div class="spin-wrap"><div class="spin"></div><p>Carregando métricas anônimas…</p></div>';
+  try{
+    const res=await authFetch('/api/admin/conversion-analytics?days='+days);
+    const data=await res.json();if(!res.ok)throw new Error(data.error||'Falha ao consultar métricas.');
+    conversionAnalyticsData=data;drawConversionAnalytics(data);
+  }catch(err){document.getElementById('mc').innerHTML='<div class="admin-wrap"><div class="conv-error">'+escapeHtml(err.message)+'</div>'+adminTabs('analytics')+'</div>';}
+}
+function conversionPct(a,b){return b?Math.round(a/b*1000)/10:0;}
+function conversionBreakdown(items,labels={}){
+  if(!items?.length)return '<div class="conv-empty">Ainda não há dados para esse período.</div>';
+  const total=items.reduce((sum,item)=>sum+item.sessions,0)||1;
+  return '<div class="conv-list">'+items.map(item=>'<div class="conv-list-item"><strong>'+escapeHtml(labels[item.key]||item.key)+'</strong><span>'+item.sessions+' sessões · '+Math.round(item.sessions/total*100)+'%</span></div>').join('')+'</div>';
+}
+function drawConversionAnalytics(data){
+  const funnel=data.funnel||[],count=key=>funnel.find(stage=>stage.key===key)?.sessions||0,visitors=count('visit'),signup=count('signup_submit'),checkout=count('checkout'),paid=count('paid');
+  const overall=conversionPct(paid,visitors),signupRate=conversionPct(signup,visitors),checkoutRate=conversionPct(checkout,signup),paidRate=conversionPct(paid,checkout);
+  const stageLabels={direct:'Direto',google:'Google',instagram:'Instagram',tiktok:'TikTok',facebook:'Facebook',whatsapp:'WhatsApp',other:'Outros',weekly:'Semanal',monthly:'Mensal',pix:'PIX',card:'Cartão'};
+  const maxDaily=Math.max(1,...(data.daily||[]).map(d=>d.visitors||0));
+  const dailyHtml=(data.daily||[]).slice(-14).map(d=>{
+    const h=(value)=>Math.max(2,Math.round((value/maxDaily)*100));
+    return '<div class="conv-day"><div class="conv-day-bars"><i title="Visitantes '+d.visitors+'" style="height:'+h(d.visitors)+'%;background:var(--accent)"></i><i title="Cadastro '+d.signup+'" style="height:'+h(d.signup)+'%;background:var(--accent2)"></i><i title="Checkout '+d.checkout+'" style="height:'+h(d.checkout)+'%;background:var(--amber)"></i><i title="Pagamento '+d.paid+'" style="height:'+h(d.paid)+'%;background:var(--green)"></i></div><span>'+new Date(d.date+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+'</span></div>';
+  }).join('');
+  const stageHtml=funnel.map((stage,index)=>{
+    const rate=index?conversionPct(stage.sessions,funnel[index-1].sessions):100;
+    const width=visitors?Math.max(0,stage.sessions/visitors*100):0;
+    return '<div class="conv-funnel-row"><span>'+escapeHtml(stage.label)+'</span><div class="conv-bar-track"><div class="conv-bar" style="width:'+width+'%"></div></div><strong>'+stage.sessions+'</strong><span class="conv-rate">'+(index?rate+'%':'—')+'</span></div>';
+  }).join('');
+  document.getElementById('mc').innerHTML='<div class="conv-wrap"><div class="conv-toolbar"><div><span class="continue-eyebrow">Aquisição · Cadastro · Checkout</span><h2 style="margin:.4rem 0">📊 Funil de conversão</h2><p style="color:var(--text2);font-size:.78rem">Métricas anônimas, somente de quem autorizou o registro.</p></div><div class="conv-controls"><button class="conv-control '+(data.days===7?'active':'')+'" onclick="renderAdminAnalytics(7)">7 dias</button><button class="conv-control '+(data.days===30?'active':'')+'" onclick="renderAdminAnalytics(30)">30 dias</button><button class="conv-control '+(data.days===90?'active':'')+'" onclick="renderAdminAnalytics(90)">90 dias</button><button class="conv-control" onclick="exportConversionCSV()">⬇ CSV</button><button class="conv-control" onclick="renderAdminAnalytics(window.conversionAnalyticsDays||30)">↻ Atualizar</button></div></div>'+adminTabs('analytics')+'<div class="conv-grid"><div class="conv-card"><div class="k">Visitantes medidos</div><div class="v">'+visitors+'</div><div class="s">Sessões com consentimento</div></div><div class="conv-card"><div class="k">Cadastros enviados</div><div class="v">'+signup+'</div><div class="s">'+signupRate+'% dos visitantes</div></div><div class="conv-card"><div class="k">Checkouts iniciados</div><div class="v">'+checkout+'</div><div class="s">'+checkoutRate+'% dos cadastros enviados</div></div><div class="conv-card"><div class="k">Pagamentos confirmados</div><div class="v">'+paid+'</div><div class="s">'+overall+'% visitante → pagamento · '+paidRate+'% checkout → pagamento</div></div></div><div class="conv-section"><h3>Funil — onde estão desistindo?</h3>'+stageHtml+'<p class="conv-note">Os percentuais de cada etapa são comparados com a etapa anterior. Sessões são agrupadas por um ID aleatório temporário; não são ligadas a contas, e-mails ou nomes.</p></div><div class="conv-section"><h3>Atividade por dia</h3><div class="conv-legend"><span>Visitantes</span><span style="color:var(--accent2)">Cadastro</span><span style="color:var(--amber)">Checkout</span><span style="color:var(--green)">Pagamento</span></div>'+(dailyHtml?'<div class="conv-daily">'+dailyHtml+'</div>':'<div class="conv-empty">Ainda não há dados nesse período.</div>')+'</div><div class="conv-section"><h3>Origem das visitas</h3>'+conversionBreakdown(data.sources,stageLabels)+'</div><div class="conv-section"><h3>Planos escolhidos</h3>'+conversionBreakdown(data.plans,stageLabels)+'<p class="conv-note">Compras confirmadas por plano:</p>'+conversionBreakdown(data.planPurchases,stageLabels)+'</div><div class="conv-section"><h3>Forma de pagamento</h3>'+conversionBreakdown(data.payments,stageLabels)+'<p class="conv-note">Pagamentos confirmados por método:</p>'+conversionBreakdown(data.methodPurchases,stageLabels)+'</div><p class="conv-note">Período: '+days+' dias · Eventos recebidos: '+data.totalEvents+(data.capped?' · A consulta atingiu o limite e pode estar incompleta.':'')+' · Dados não são vendidos nem usados para perfil individual.</p></div>';
+}
+function exportConversionCSV(){
+  if(!conversionAnalyticsData)return toast('Carregue o painel antes de exportar.','err');
+  const data=conversionAnalyticsData,rows=[['Tipo','Etapa','Sessões','Taxa']];
+  let previous=0;for(const stage of data.funnel||[]){rows.push(['Funil',stage.label,stage.sessions,previous?conversionPct(stage.sessions,previous)+'%':'100%']);previous=stage.sessions;}
+  for(const group of [['Origem',data.sources],['Plano checkout',data.plans],['Plano pago',data.planPurchases],['Método checkout',data.payments],['Método pago',data.methodPurchases]])for(const item of group[1]||[])rows.push([group[0],item.key,item.sessions,'']);
+  const csv='\uFEFF'+rows.map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(';')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='electrolearn-conversao-'+data.days+'dias.csv';a.click();URL.revokeObjectURL(url);
+}
 function adminUserRows(users){return users.length?users.map(user=>`<tr><td><strong>${escapeHtml(user.name||'Sem nome')}</strong><br><span style="color:var(--text2)">${escapeHtml(user.email||'')}</span></td><td>${user.plan==='weekly'?'Semanal':user.plan==='monthly'?'Mensal':'—'}</td><td><span class="chip ${user.status==='active'?'on':'off'}">${adminStatusLabel(user.status)}</span></td><td>${daysRemaining(user.accessUntil)}</td><td>${user.accessUntil?new Date(user.accessUntil).toLocaleDateString('pt-BR'):'—'}</td><td><span class="level-access-summary">${escapeHtml(adminLevelAccessLabel(user.levelAccess))}</span></td><td>${user.score}</td><td>${user.lastSignInAt?new Date(user.lastSignInAt).toLocaleString('pt-BR'):'Nunca'}</td><td><div class="admin-actions"><button class="admin-btn" onclick="openSubscriptionAdmin('${user.id}')">Assinatura</button><button class="admin-btn" onclick="openLevelAccessAdmin('${user.id}')">🎛️ Níveis</button><button class="admin-btn" onclick="sendPasswordReset('${user.id}')">Redefinir senha</button><button class="admin-btn" onclick="removeFromRanking('${user.id}')">Ranking</button><button class="admin-btn danger" onclick="deleteAdminUser('${user.id}')">Excluir</button></div></td></tr>`).join(''):'<tr><td colspan="9" class="admin-no-results">🔎 Nenhum usuário encontrado com esse nome ou e-mail.</td></tr>';}
 function drawAdminUsers(users){
   const active=users.filter(user=>user.status==='active'&&daysRemaining(user.accessUntil)>0).length,expiring=users.filter(user=>user.status==='active'&&daysRemaining(user.accessUntil)<=7).length,custom=users.filter(user=>normalizeClientLevelAccess(user.levelAccess).mode!=='progressive').length;
@@ -1663,11 +1754,12 @@ async function doLogin(){
   const err = document.getElementById('lerr');
   err.style.display = 'none';
   if(!/^\S+@\S+\.\S+$/.test(email)||!password){err.textContent='Informe seu e-mail e sua senha.';err.style.display='block';return;}
+  trackAnalytics('login_start');
   const button=document.querySelector('#lf .btn-primary');button.disabled=true;button.textContent='Entrando…';
   try{
     const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
     if(error){err.textContent=friendlyAuthError(error,'login');err.style.display='block';return;}
-    currentSession=data.session;
+    currentSession=data.session;trackAnalytics('login_success');
     await enterAuthenticatedApp(data.user);
   }catch(error){
     err.textContent='Não conseguimos conectar agora. Confira sua internet e tente novamente.';
@@ -1685,25 +1777,29 @@ async function doRegister(){
     err.style.display = 'block';
     return;
   }
+  trackAnalytics('signup_submit');
   const registerButton = document.getElementById('register-btn');
   registerButton.disabled = true; registerButton.textContent = 'Enviando confirmação…';
   try{
     const { data, error } = await supabaseClient.auth.signUp({
       email, password, options: { data: { name }, emailRedirectTo: location.origin + location.pathname }
     });
-    if(error){err.textContent=friendlyAuthError(error,'register');err.style.display='block';return;}
+    if(error){trackAnalytics('signup_error');err.textContent=friendlyAuthError(error,'register');err.style.display='block';return;}
     err.style.display='none';
+    const accountCreatedAt=Date.parse(data.user?.created_at||'');const isNewAccount=Number.isFinite(accountCreatedAt)&&Date.now()-accountCreatedAt<5*60*1000;
     if(!data.session){
-      pendingSignupEmail=email;
+      if(isNewAccount)localStorage.setItem('el_signup_pending_at',String(Date.now()));
+      trackAnalytics('signup_email_sent');pendingSignupEmail=email;
       document.getElementById('register-fields').style.display='none';
       document.getElementById('signup-confirmation').classList.add('show');
       document.getElementById('confirmation-email').textContent=email;
       return;
     }
-    await supabaseClient.auth.signOut();
+    if(isNewAccount)localStorage.setItem('el_signup_pending_at',String(Date.now()));
+    trackAnalytics('signup_email_sent');await supabaseClient.auth.signOut();
     switchTab('login');toast('Conta criada. Agora entre com seu e-mail e senha.','ok');
   }catch(error){
-    err.textContent='Não conseguimos enviar a confirmação agora. Confira sua internet e tente novamente.';
+    trackAnalytics('signup_error');err.textContent='Não conseguimos enviar a confirmação agora. Confira sua internet e tente novamente.';
     err.style.display='block';
   }finally{registerButton.disabled=false;registerButton.textContent='Criar conta →';}
 }
@@ -1749,6 +1845,9 @@ function demoLogin(){
 }
 
 async function enterAuthenticatedApp(user){
+  const pendingSignupAt=Number(localStorage.getItem('el_signup_pending_at')||0);
+  if(pendingSignupAt&&Date.now()-pendingSignupAt<7*86400000){trackAnalytics('signup_confirmed');localStorage.removeItem('el_signup_pending_at');}
+  else trackAnalytics('account_accessed');
   const email = user.email;
   const name = user.user_metadata?.name || email.split('@')[0];
   me = email;
@@ -1767,7 +1866,7 @@ async function enterAuthenticatedApp(user){
   document.getElementById('n-admin').style.display = 'none';
   setHelpDockVisible(true);
   await refreshSubscription(false);
-  if(subscriptionActive){await loadCloudProgress();go('dashboard');}
+  if(subscriptionActive){if(new URLSearchParams(location.search).get('payment')==='success'){trackAnalytics('payment_return_success',{plan:pendingCheckoutPlan});trackAnalytics('payment_confirmed',{plan:pendingCheckoutPlan});}await loadCloudProgress();go('dashboard');}
   else if(new URLSearchParams(location.search).get('payment')==='success')autoVerifyPaymentConfirmation();
 }
 
@@ -1814,7 +1913,7 @@ async function autoVerifyPaymentConfirmation(){
       const status=await response.json();
       if(!response.ok)continue;
       if(status.active){
-        await refreshSubscription(true);
+        trackAnalytics('payment_confirmed');await refreshSubscription(true);
         toast('Pagamento confirmado! Seu acesso foi liberado.','ok');
         paymentVerificationRunning=false;
         return;
@@ -1858,6 +1957,8 @@ async function cancelMySubscription(){
 }
 
 function renderPaywall(status = {}){
+  const paymentReturn=new URLSearchParams(location.search).get('payment');
+  if(paymentReturn&&['success','cancel','expired'].includes(paymentReturn)){const eventMap={success:'payment_return_success',cancel:'payment_return_cancel',expired:'payment_return_expired'};trackAnalytics(eventMap[paymentReturn],{plan:pendingCheckoutPlan});}
   const weekly = paymentConfig.plans.weekly;
   const monthly = paymentConfig.plans.monthly;
   const selectedPlan = ['weekly','monthly'].includes(sessionStorage.getItem('el_checkout_plan')) ? sessionStorage.getItem('el_checkout_plan') : '';
@@ -1898,6 +1999,7 @@ function renderPaywall(status = {}){
 }
 
 async function subscribe(plan, method, button){
+  trackAnalytics('checkout_start',{plan,method});
   if (button) { button.disabled = true; button.textContent = 'Abrindo pagamento…'; }
   try {
     const res = await authFetch('/api/create-checkout', {
@@ -1907,9 +2009,9 @@ async function subscribe(plan, method, button){
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
-    location.href = data.url;
+    trackAnalytics('checkout_redirect',{plan,method});location.href = data.url;
   } catch (err) {
-    const message = err.message || 'Não foi possível abrir o pagamento.';
+    trackAnalytics('checkout_error',{plan,method});const message = err.message || 'Não foi possível abrir o pagamento.';
     const errorBox = document.getElementById('payment-error');
     if (errorBox) {
       errorBox.textContent = 'Erro no pagamento: ' + message;
