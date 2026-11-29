@@ -10,6 +10,7 @@ process.env.ASAAS_API_KEY = 'mock-asaas-key';
 
 const axios = require('axios');
 const checkoutPayloads = [];
+const analyticsRows = [];
 
 const user = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -52,7 +53,8 @@ function requestText(config) {
   return config?.contents?.[0]?.parts?.find(part => part.text)?.text || '';
 }
 
-axios.get = async url => {
+axios.get = async (url, config = {}) => {
+  if (url.includes('/rest/v1/conversion_analytics_events')) return { data: analyticsRows.slice() };
   if (url.endsWith('/auth/v1/user')) return { data: user };
   if (url.includes('/rest/v1/profiles?')) return { data: [{ ...profile }] };
   throw new Error(`GET não simulado: ${url}`);
@@ -65,11 +67,13 @@ axios.patch = async (url, payload) => {
 };
 
 axios.delete = async url => {
+  if (url.includes('/rest/v1/conversion_analytics_events')) { const cutoff=decodeURIComponent(url.split('created_at=lt.')[1]||''); if(cutoff) for(let i=analyticsRows.length-1;i>=0;i--) if(analyticsRows[i].created_at<cutoff)analyticsRows.splice(i,1); return {data:null}; }
   if (!url.includes('/subscriptions/sub_mock_123')) throw new Error(`DELETE não simulado: ${url}`);
   return { data: null };
 };
 
 axios.post = async (url, payload) => {
+  if (url.includes('/rest/v1/conversion_analytics_events')) { for(const row of payload) analyticsRows.push({...row,created_at:new Date().toISOString()}); return {data:null}; }
   if (url.includes('/checkouts')) { checkoutPayloads.push(payload); return { data: { url: `https://checkout.asaas.test/mock-${checkoutPayloads.length}` } }; }
   if (!url.includes('generativelanguage.googleapis.com')) throw new Error(`POST não simulado: ${url}`);
   const prompt = requestText(payload);
@@ -131,6 +135,24 @@ async function main() {
 
     const invalidCheckout = await json('/api/create-checkout', { method: 'POST', body: JSON.stringify({ plan: 'unknown', method: 'pix' }) });
     assert.equal(invalidCheckout.response.status, 400, 'Plano inválido não deve abrir checkout.');
+
+    const analyticsSession='00000000-0000-4000-8000-000000000099';
+    const analyticsEvents=['landing_view','pricing_click','signup_start','signup_submit','signup_email_sent','account_accessed','checkout_start','payment_confirmed'].map(event=>({event,plan:'monthly',method:'card',source:'instagram',device:'mobile'}));
+    const analyticsPost=await json('/api/analytics/events',{method:'POST',body:JSON.stringify({sessionId:analyticsSession,events:analyticsEvents})});
+    assert.equal(analyticsPost.response.status,202);
+    assert.equal(analyticsPost.body.accepted,5,'A API deve limitar cada lote a cinco eventos.');
+    assert.equal(analyticsRows.length,5);
+    assert.ok(analyticsRows.every(row=>!Object.hasOwn(row,'user_id')&&!Object.hasOwn(row,'email')&&!Object.hasOwn(row,'ip')),'Nenhuma identificação pessoal deve ser persistida.');
+    const invalidAnalytics=await json('/api/analytics/events',{method:'POST',body:JSON.stringify({sessionId:'invalid',event:'landing_view'})});
+    assert.equal(invalidAnalytics.response.status,400,'Sessões inválidas devem ser rejeitadas.');
+    const analyticsDashboard=await json('/api/admin/conversion-analytics?days=30');
+    assert.equal(analyticsDashboard.response.status,200);
+    assert.equal(analyticsDashboard.body.funnel[0].sessions,1);
+    assert.equal(analyticsDashboard.body.funnel[1].sessions,1);
+    assert.equal(analyticsDashboard.body.funnel[3].sessions,1);
+    assert.equal(analyticsDashboard.body.funnel[6].sessions,0,'Checkout ainda não está no primeiro lote.');
+    assert.equal(analyticsDashboard.body.sources[0].key,'instagram');
+    assert.equal(analyticsDashboard.body.days,30);
 
     const initial = await json('/api/my-progress');
     assert.equal(initial.response.status, 200);
