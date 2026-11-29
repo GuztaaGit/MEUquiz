@@ -137,11 +137,15 @@ async function main() {
     assert.equal(invalidCheckout.response.status, 400, 'Plano inválido não deve abrir checkout.');
 
     const analyticsSession='00000000-0000-4000-8000-000000000099';
-    const analyticsEvents=['landing_view','pricing_click','signup_start','signup_submit','signup_email_sent','account_accessed','checkout_start','payment_confirmed'].map(event=>({event,plan:'monthly',method:'card',source:'instagram',device:'mobile'}));
+    const analyticsEvents=['landing_view','pricing_click','signup_start','signup_submit','signup_email_sent','signup_confirmed','checkout_start','payment_confirmed'].map(event=>({event,plan:'monthly',method:'card',source:'instagram',device:'mobile'}));
     const analyticsPost=await json('/api/analytics/events',{method:'POST',body:JSON.stringify({sessionId:analyticsSession,events:analyticsEvents})});
     assert.equal(analyticsPost.response.status,202);
     assert.equal(analyticsPost.body.accepted,5,'A API deve limitar cada lote a cinco eventos.');
     assert.equal(analyticsRows.length,5);
+    const analyticsPost2=await json('/api/analytics/events',{method:'POST',body:JSON.stringify({sessionId:analyticsSession,events:analyticsEvents.slice(5)})});
+    assert.equal(analyticsPost2.response.status,202);
+    assert.equal(analyticsPost2.body.accepted,3);
+    assert.equal(analyticsRows.length,8);
     assert.ok(analyticsRows.every(row=>!Object.hasOwn(row,'user_id')&&!Object.hasOwn(row,'email')&&!Object.hasOwn(row,'ip')),'Nenhuma identificação pessoal deve ser persistida.');
     const invalidAnalytics=await json('/api/analytics/events',{method:'POST',body:JSON.stringify({sessionId:'invalid',event:'landing_view'})});
     assert.equal(invalidAnalytics.response.status,400,'Sessões inválidas devem ser rejeitadas.');
@@ -150,7 +154,9 @@ async function main() {
     assert.equal(analyticsDashboard.body.funnel[0].sessions,1);
     assert.equal(analyticsDashboard.body.funnel[1].sessions,1);
     assert.equal(analyticsDashboard.body.funnel[3].sessions,1);
-    assert.equal(analyticsDashboard.body.funnel[6].sessions,0,'Checkout ainda não está no primeiro lote.');
+    assert.equal(analyticsDashboard.body.funnel[5].sessions,1,'A confirmação de cadastro deve ser registrada.');
+    assert.equal(analyticsDashboard.body.funnel[6].sessions,1,'O checkout deve ser registrado no segundo lote.');
+    assert.equal(analyticsDashboard.body.funnel[7].sessions,1,'O pagamento confirmado deve ser registrado no segundo lote.');
     assert.equal(analyticsDashboard.body.sources[0].key,'instagram');
     assert.equal(analyticsDashboard.body.days,30);
 
