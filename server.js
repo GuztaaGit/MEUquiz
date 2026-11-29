@@ -403,6 +403,115 @@ app.get('/api/leaderboard', requireActiveSubscription, async (req, res) => {
   }
 });
 
+const ANALYTICS_EVENTS = new Set([
+  'landing_view','pricing_view','pricing_click','plan_selected',
+  'signup_start','login_start','signup_submit','signup_email_sent',
+  'signup_error','login_success','signup_confirmed',
+  'checkout_start','checkout_redirect','checkout_error',
+  'payment_return_success','payment_return_cancel','payment_return_expired',
+  'payment_confirmed'
+]);
+const ANALYTICS_SOURCES = new Set(['direct','google','instagram','tiktok','facebook','whatsapp','other']);
+
+app.post('/api/analytics/events', rateLimit({ windowMs: 60 * 1000, max: 45, prefix: 'analytics' }), async (req, res) => {
+  try {
+    const input = Array.isArray(req.body?.events) ? req.body.events.slice(0, 5) : [req.body];
+    const sessionId = String(req.body?.sessionId || input[0]?.sessionId || '');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)) {
+      return res.status(400).json({ error: 'Sessão anônima inválida.' });
+    }
+    const rows = input.flatMap(event => {
+      const eventName = String(event?.event || '');
+      if (!ANALYTICS_EVENTS.has(eventName)) return [];
+      const plan = ['weekly','monthly'].includes(event?.plan) ? event.plan : null;
+      const method = ['pix','card'].includes(event?.method) ? event.method : null;
+      const source = ANALYTICS_SOURCES.has(event?.source) ? event.source : 'other';
+      const device = ['mobile','desktop'].includes(event?.device) ? event.device : null;
+      return [{ session_id: sessionId, event_name: eventName, plan, method, source, device }];
+    });
+    if (!rows.length) return res.status(202).json({ accepted: 0 });
+    await axios.post(`${required('SUPABASE_URL')}/rest/v1/conversion_analytics_events`, rows, {
+      headers: { ...supabaseHeaders(), Prefer: 'return=minimal' },
+      timeout: 5000
+    });
+    res.status(202).json({ accepted: rows.length });
+  } catch (err) {
+    console.error('Falha analytics:', err.response?.data || err.message);
+    res.status(202).json({ accepted: 0 });
+  }
+});
+
+app.get('/api/admin/conversion-analytics', requireAdmin, async (req, res) => {
+  try {
+    const days = Math.max(7, Math.min(90, Number(req.query.days) || 30));
+    const from = new Date(Date.now() - days * 86400000).toISOString();
+    const all = [];
+    const pageSize = 1000;
+    for (let offset = 0; offset < 25000; offset += pageSize) {
+      const { data } = await axios.get(`${required('SUPABASE_URL')}/rest/v1/conversion_analytics_events`, {
+        params: { select: 'session_id,event_name,plan,method,source,device,created_at', created_at: `gte.${from}`, order: 'created_at.asc', limit: pageSize, offset },
+        headers: supabaseHeaders(), timeout: 10000
+      });
+      all.push(...(data || []));
+      if (!data || data.length < pageSize) break;
+    }
+    const stageEvents = [
+      ['visit','landing_view','Visitantes'],
+      ['pricing','pricing_click','Clique nos planos'],
+      ['signup_start','signup_start','Cadastro iniciado'],
+      ['signup_submit','signup_submit','Cadastro enviado'],
+      ['email_sent','signup_email_sent','Confirmação enviada'],
+      ['signup_confirmed','signup_confirmed','Conta confirmada'],
+      ['checkout','checkout_start','Checkout iniciado'],
+      ['paid','payment_confirmed','Pagamento confirmado']
+    ];
+    const unique = eventName => new Set(all.filter(event => event.event_name === eventName).map(event => event.session_id)).size;
+    const funnel = stageEvents.map(([key,event,label]) => ({ key, label, sessions: unique(event), event }));
+    const eventCounts = Object.fromEntries([...ANALYTICS_EVENTS].map(name => [name, unique(name)]));
+    const daily = {};
+    for (const event of all) {
+      const date = String(event.created_at).slice(0,10);
+      daily[date] ||= { date, visitors:0, signup:0, checkout:0, paid:0 };
+    }
+    const dailySessions = {};
+    for (const event of all) {
+      const date = String(event.created_at).slice(0,10);
+      dailySessions[date] ||= {};
+      dailySessions[date][event.event_name] ||= new Set();
+      dailySessions[date][event.event_name].add(event.session_id);
+    }
+    for (const [date,group] of Object.entries(dailySessions)) {
+      daily[date].visitors = group.landing_view?.size || 0;
+      daily[date].signup = group.signup_submit?.size || 0;
+      daily[date].checkout = group.checkout_start?.size || 0;
+      daily[date].paid = group.payment_confirmed?.size || 0;
+    }
+    const by = (field, eventName) => {
+      const groups = {};
+      for (const event of all.filter(item => item.event_name === eventName)) {
+        const key = event[field] || 'não informado';
+        groups[key] ||= new Set();
+        groups[key].add(event.session_id);
+      }
+      return Object.entries(groups).map(([key,set])=>({ key, sessions:set.size })).sort((a,b)=>b.sessions-a.sessions);
+    };
+    const sourceCounts = {};
+    for(const event of all.filter(item=>item.event_name==='landing_view')){
+      const source=event.source||'direct';sourceCounts[source] ||= new Set();sourceCounts[source].add(event.session_id);
+    }
+    res.json({
+      days, from, to: new Date().toISOString(), totalEvents: all.length, capped: all.length >= 25000,
+      funnel, eventCounts, daily: Object.values(daily).sort((a,b)=>a.date.localeCompare(b.date)),
+      sources: Object.entries(sourceCounts).map(([key,set])=>({key,sessions:set.size})).sort((a,b)=>b.sessions-a.sessions),
+      plans: by('plan','checkout_start'), payments: by('method','checkout_start'),
+      planPurchases: by('plan','payment_confirmed'), methodPurchases: by('method','payment_confirmed')
+    });
+  } catch (err) {
+    console.error('Falha painel conversão:', err.response?.data || err.message);
+    res.status(500).json({ error: 'Não foi possível carregar os dados de conversão.' });
+  }
+});
+
 app.get('/api/admin/users', requireAdmin, async (req, res) => {
   try {
     const [{ data: authData }, { data: profiles }] = await Promise.all([
