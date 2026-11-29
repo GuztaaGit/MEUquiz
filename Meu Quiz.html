@@ -1783,7 +1783,7 @@ async function doRegister(){
     const { data, error } = await supabaseClient.auth.signUp({
       email, password, options: { data: { name }, emailRedirectTo: location.origin + location.pathname }
     });
-    if(error){trackAnalytics('signup_error');err.textContent=friendlyAuthError(error,'register');err.style.display='block';return;
+    if(error){trackAnalytics('signup_error');err.textContent=friendlyAuthError(error,'register');err.style.display='block';return;}
     err.style.display='none';
     if(!data.session){
       trackAnalytics('signup_email_sent');pendingSignupEmail=email;
@@ -1795,7 +1795,7 @@ async function doRegister(){
     trackAnalytics('signup_email_sent');await supabaseClient.auth.signOut();
     switchTab('login');toast('Conta criada. Agora entre com seu e-mail e senha.','ok');
   }catch(error){
-    err.textContent='Não conseguimos enviar a confirmação agora. Confira sua internet e tente novamente.';
+    trackAnalytics('signup_error');err.textContent='Não conseguimos enviar a confirmação agora. Confira sua internet e tente novamente.';
     err.style.display='block';
   }finally{registerButton.disabled=false;registerButton.textContent='Criar conta →';}
 }
