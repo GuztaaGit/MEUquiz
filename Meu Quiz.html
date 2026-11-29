@@ -378,6 +378,7 @@ h1,h2,h3,h4{letter-spacing:-.035em}
 // Métricas de conversão opt-in: não coleta nome, e-mail, ID de conta, IP ou URL completa.
 const ANALYTICS_CONSENT_KEY='el_analytics_consent_v1';
 const ANALYTICS_SESSION_KEY='el_analytics_session_v1';
+let analyticsPricingTracked=false;
 function analyticsSource(){
   const stored=sessionStorage.getItem('el_analytics_source_v1');if(stored&&['direct','google','instagram','tiktok','facebook','whatsapp','other'].includes(stored))return stored;
   const utm=new URLSearchParams(location.search).get('utm_source')?.toLowerCase();
@@ -412,10 +413,10 @@ function openAnalyticsPreferences(){const banner=document.getElementById('analyt
 function setAnalyticsConsent(value){
   localStorage.setItem(ANALYTICS_CONSENT_KEY,value?'yes':'no');
   document.getElementById('analytics-consent').style.display='none';
-  if(value){analyticsSessionId();trackAnalytics('landing_view');}
+  if(value){analyticsSessionId();trackAnalytics('landing_view');const section=document.getElementById('planos'),rect=section?.getBoundingClientRect();if(rect&&rect.top<window.innerHeight&&rect.bottom>0&&!analyticsPricingTracked){analyticsPricingTracked=true;trackAnalytics('pricing_view');}}
 }
 analyticsConsent();
-if('IntersectionObserver' in window){const pricingObserver=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)&&localStorage.getItem(ANALYTICS_CONSENT_KEY)==='yes'){trackAnalytics('pricing_view');pricingObserver.disconnect();}},{threshold:.25});const pricingSection=document.getElementById('planos');if(pricingSection)pricingObserver.observe(pricingSection);}
+if('IntersectionObserver' in window){const pricingObserver=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)&&localStorage.getItem(ANALYTICS_CONSENT_KEY)==='yes'&&!analyticsPricingTracked){analyticsPricingTracked=true;trackAnalytics('pricing_view');pricingObserver.disconnect();}},{threshold:.25});const pricingSection=document.getElementById('planos');if(pricingSection)pricingObserver.observe(pricingSection);}
 const SHOWCASE_SLIDES = [
   {id:'inicio',icon:'🏠',title:'Início',image:'/assets/showcase/inicio.webp',description:'Mostra seu progresso geral, seus pontos, os níveis concluídos e o próximo conteúdo para você continuar sem se perder.'},
   {id:'tutor-ia',icon:'🤖',title:'Tutor IA',image:'/assets/showcase/tutor-ia.webp',description:'Tire dúvidas de elétrica, peça explicações passo a passo e envie imagens ou PDFs para o Tutor analisar com você.'},
@@ -861,7 +862,7 @@ let paymentVerificationRunning = false;
 
 // ─── AUTH ───
 function openAuth(tab='login', plan=null){
-  if(tab==='register'){trackAnalytics('signup_start');localStorage.setItem('el_signup_pending_at',String(Date.now()));}else trackAnalytics('login_start');
+  if(tab==='register'){trackAnalytics('signup_start');}else trackAnalytics('login_start');
   if(['weekly','monthly'].includes(plan)){pendingCheckoutPlan=plan;sessionStorage.setItem('el_checkout_plan',plan);trackAnalytics('plan_selected',{plan});trackAnalytics('pricing_click',{plan});}
   const landing=document.getElementById('public-landing'),box=document.getElementById('auth-box');
   landing?.classList.add('auth-open');box?.classList.add('show','flash');switchTab(tab);
@@ -1785,13 +1786,16 @@ async function doRegister(){
     });
     if(error){trackAnalytics('signup_error');err.textContent=friendlyAuthError(error,'register');err.style.display='block';return;}
     err.style.display='none';
+    const accountCreatedAt=Date.parse(data.user?.created_at||'');const isNewAccount=Number.isFinite(accountCreatedAt)&&Date.now()-accountCreatedAt<5*60*1000;
     if(!data.session){
+      if(isNewAccount)localStorage.setItem('el_signup_pending_at',String(Date.now()));
       trackAnalytics('signup_email_sent');pendingSignupEmail=email;
       document.getElementById('register-fields').style.display='none';
       document.getElementById('signup-confirmation').classList.add('show');
       document.getElementById('confirmation-email').textContent=email;
       return;
     }
+    if(isNewAccount)localStorage.setItem('el_signup_pending_at',String(Date.now()));
     trackAnalytics('signup_email_sent');await supabaseClient.auth.signOut();
     switchTab('login');toast('Conta criada. Agora entre com seu e-mail e senha.','ok');
   }catch(error){
