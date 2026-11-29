@@ -34,6 +34,8 @@ assert(html.includes("openAuth('register','weekly')") && html.includes("openAuth
 assert(html.includes("sessionStorage.setItem('el_checkout_plan',plan)"), 'A escolha do plano não é persistida durante o fluxo de cadastro/login.');
 assert(html.includes('id="selected-plan-note"') && html.includes('Plano escolhido no início'), 'A escolha do plano não é comunicada ao usuário durante o cadastro e checkout.');
 assert(html.includes("paymentState==='cancel'") && html.includes('Pagamento cancelado. Nenhuma cobrança foi confirmada.'), 'O retorno de checkout cancelado não explica que nenhuma cobrança foi confirmada nem oferece recuperação.');
+assert(html.includes('autoVerifyPaymentConfirmation()') && html.includes('paymentVerificationRunning'), 'O retorno de pagamento aprovado não inicia a verificação automática de acesso.');
+assert(html.includes('Verificando a confirmação automaticamente') || html.includes('verificando a confirmação automaticamente'), 'A tela de retorno não informa ao cliente que o pagamento será verificado automaticamente.');
 assert(html.includes("paymentState==='expired'") && html.includes('O checkout expirou. Gere um novo pagamento'), 'O retorno de checkout expirado não oferece recuperação clara.');
 assert(html.includes("selectedPlan==='weekly'") && html.includes("selectedPlan==='monthly'"), 'O checkout não destaca o plano escolhido previamente.');
 
