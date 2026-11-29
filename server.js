@@ -458,7 +458,7 @@ app.get('/api/admin/conversion-analytics', requireAdmin, async (req, res) => {
     const pageSize = 1000;
     for (let offset = 0; offset < 25000; offset += pageSize) {
       const { data } = await axios.get(`${required('SUPABASE_URL')}/rest/v1/conversion_analytics_events`, {
-        params: { select: 'session_id,event_name,plan,method,source,device,created_at', created_at: `gte.${from}`, order: 'created_at.asc', limit: pageSize, offset },
+        params: { select: 'session_id,event_name,plan,method,source,device,created_at', created_at: `gte.${from}`, order: 'created_at.desc', limit: pageSize, offset },
         headers: supabaseHeaders(), timeout: 10000
       });
       all.push(...(data || []));
@@ -466,7 +466,8 @@ app.get('/api/admin/conversion-analytics', requireAdmin, async (req, res) => {
     }
     const stageEvents = [
       ['visit','landing_view','Visitantes'],
-      ['pricing','pricing_click','Clique nos planos'],
+      ['pricing_view','pricing_view','Visualizou planos'],
+      ['pricing','pricing_click','Clicou em um plano'],
       ['signup_start','signup_start','Cadastro iniciado'],
       ['signup_submit','signup_submit','Cadastro enviado'],
       ['email_sent','signup_email_sent','Confirmação enviada'],
