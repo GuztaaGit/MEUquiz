@@ -22,6 +22,7 @@ const profile = {
   subscription_status: 'active',
   subscription_plan: 'monthly',
   access_until: new Date(Date.now() + 30 * 86400000).toISOString(),
+  asaas_subscription_id: 'sub_mock_123',
   score: 0,
   progress: {},
   lesson_progress: {},
@@ -58,6 +59,11 @@ axios.get = async url => {
 axios.patch = async (url, payload) => {
   if (!url.includes('/rest/v1/profiles?')) throw new Error(`PATCH não simulado: ${url}`);
   Object.assign(profile, payload);
+  return { data: null };
+};
+
+axios.delete = async url => {
+  if (!url.includes('/subscriptions/sub_mock_123')) throw new Error(`DELETE não simulado: ${url}`);
   return { data: null };
 };
 
@@ -175,7 +181,14 @@ async function main() {
     assert.equal(completed.body.levelProgress, 100);
     assert.equal(completed.body.levelCompleted, true);
 
-    console.log('Integração simulada aprovada: segurança, progresso, quiz e bloqueio de níveis.');
+    // Mesmo com o acesso expirado, o usuário deve conseguir cancelar a recorrência.
+    profile.access_until = new Date(Date.now() - 1000).toISOString();
+    const cancel = await json('/api/subscription/cancel', { method: 'POST' });
+    assert.equal(cancel.response.status, 200, 'Cancelamento deve funcionar mesmo sem acesso ativo.');
+    assert.equal(profile.subscription_status, 'cancelled');
+    assert.equal(profile.asaas_subscription_id, null);
+
+    console.log('Integração simulada aprovada: segurança, progresso, quiz, bloqueio de níveis e cancelamento após expiração.');
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
