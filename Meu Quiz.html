@@ -809,6 +809,7 @@ function save(){localStorage.setItem('el2_db',JSON.stringify(DB));if(typeof queu
 
 let me=null, slv=null, spdf=0, qlv=null, qq=[], qi=0, qs=0, qans=false, qresponses=[],qreviews=[],quizAttemptToken='',latestQuizOutcome=null;
 let pendingCheckoutPlan = ['weekly','monthly'].includes(sessionStorage.getItem('el_checkout_plan')) ? sessionStorage.getItem('el_checkout_plan') : '';
+let paymentVerificationRunning = false;
 
 // ─── AUTH ───
 function openAuth(tab='login', plan=null){
@@ -1767,7 +1768,7 @@ async function enterAuthenticatedApp(user){
   setHelpDockVisible(true);
   await refreshSubscription(false);
   if(subscriptionActive){await loadCloudProgress();go('dashboard');}
-}
+  else if(new URLSearchParams(location.search).get('payment')==='success')autoVerifyPaymentConfirmation();
 
 async function authFetch(url, options = {}){
   const token = currentSession?.access_token;
@@ -1797,6 +1798,34 @@ async function refreshSubscription(navigate=true){
     syncMobileNavAvailability(false);
     renderPaywall(status);
   }
+}
+
+async function autoVerifyPaymentConfirmation(){
+  if(paymentVerificationRunning)return;
+  paymentVerificationRunning=true;
+  const statusNote=()=>document.getElementById('payment-success-status');
+  for(let attempt=1;attempt<=12;attempt++){
+    await new Promise(resolve=>setTimeout(resolve,5000));
+    if(!currentSession||subscriptionActive)break;
+    try{
+      const response=await authFetch('/api/subscription-status');
+      if(response.status===401){await doLogout();break;}
+      const status=await response.json();
+      if(!response.ok)continue;
+      if(status.active){
+        await refreshSubscription(true);
+        toast('Pagamento confirmado! Seu acesso foi liberado.','ok');
+        paymentVerificationRunning=false;
+        return;
+      }
+      const remaining=(12-attempt)*5;
+      const note=statusNote();
+      if(note)note.textContent=remaining?`Pagamento enviado. Estamos verificando automaticamente; você não precisa clicar. Próxima verificação em instantes (até ${remaining}s).`:'Pagamento enviado. A confirmação ainda está pendente.';
+    }catch(error){console.warn('Verificação automática do pagamento:',error.message);}
+  }
+  const note=statusNote();
+  if(note&&!subscriptionActive)note.textContent='Ainda não recebemos a confirmação. Você pode aguardar mais um pouco ou tocar em “Já paguei — verificar novamente”.';
+  paymentVerificationRunning=false;
 }
 
 function updateSubscriptionBubble(status = {}){
@@ -1836,7 +1865,7 @@ function renderPaywall(status = {}){
       <div class="bolt">🔒</div>
       <span class="chip on">FORMAÇÃO COMPLETA EM ELETROTÉCNICA</span><h2 style="font-size:2rem;margin:.8rem 0">Aprenda do básico ao profissional</h2>
       <p style="color:var(--text2);margin:0 auto 1.5rem;max-width:620px">60 níveis, PDFs, videoaulas, quizzes corrigidos por IA, Tutor ElectroLearn e notícias do Mundo Elétrico. Acesso liberado após a confirmação real do Asaas.</p>
-      ${(()=>{const paymentState=new URLSearchParams(location.search).get('payment');if(paymentState==='success')return '<div class="hl" style="margin-bottom:1rem">Pagamento enviado. Assim que o Asaas confirmar, o acesso será liberado.</div>';if(paymentState==='cancel')return '<div style="margin-bottom:1rem;padding:.85rem 1rem;border:1px solid rgba(245,158,11,.35);border-radius:12px;background:rgba(245,158,11,.08);color:var(--amber)">Pagamento cancelado. Nenhuma cobrança foi confirmada. Escolha cartão ou PIX abaixo para tentar novamente.</div>';if(paymentState==='expired')return '<div style="margin-bottom:1rem;padding:.85rem 1rem;border:1px solid rgba(248,113,113,.35);border-radius:12px;background:rgba(248,113,113,.08);color:var(--red)">O checkout expirou. Gere um novo pagamento abaixo para continuar.</div>';return '';})()}
+      ${(()=>{const paymentState=new URLSearchParams(location.search).get('payment');if(paymentState==='success')return '<div id="payment-success-status" class="hl" style="margin-bottom:1rem">Pagamento enviado. Estamos verificando a confirmação automaticamente; assim que o Asaas confirmar, seu acesso será liberado.</div>';if(paymentState==='cancel')return '<div style="margin-bottom:1rem;padding:.85rem 1rem;border:1px solid rgba(245,158,11,.35);border-radius:12px;background:rgba(245,158,11,.08);color:var(--amber)">Pagamento cancelado. Nenhuma cobrança foi confirmada. Escolha cartão ou PIX abaixo para tentar novamente.</div>';if(paymentState==='expired')return '<div style="margin-bottom:1rem;padding:.85rem 1rem;border:1px solid rgba(248,113,113,.35);border-radius:12px;background:rgba(248,113,113,.08);color:var(--red)">O checkout expirou. Gere um novo pagamento abaixo para continuar.</div>';return '';})()}
       <div id="payment-error" style="display:none;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.35);color:var(--red);padding:.8rem 1rem;border-radius:10px;margin-bottom:1rem;text-align:left"></div>
       <div class="lvl-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));text-align:left">
         ${selectedPlan?`<div style="grid-column:1/-1;padding:.75rem 1rem;border:1px solid rgba(34,211,160,.35);border-radius:12px;background:rgba(34,211,160,.08);color:var(--green);font-size:.82rem">🎯 Plano escolhido no início: <strong>${selectedPlan==='weekly'?'Semanal — R$ 21,90':'Mensal — R$ 75,99'}</strong>. Você pode alterar a escolha antes de pagar.</div>`:''}
