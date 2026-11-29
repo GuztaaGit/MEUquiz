@@ -413,7 +413,7 @@ async function cleanupConversionAnalytics(){
 const ANALYTICS_EVENTS = new Set([
   'landing_view','pricing_view','pricing_click','plan_selected',
   'signup_start','login_start','signup_submit','signup_email_sent',
-  'signup_error','login_success','account_accessed',
+  'signup_error','login_success','account_accessed','signup_confirmed',
   'checkout_start','checkout_redirect','checkout_error',
   'payment_return_success','payment_return_cancel','payment_return_expired',
   'payment_confirmed'
@@ -470,7 +470,7 @@ app.get('/api/admin/conversion-analytics', requireAdmin, async (req, res) => {
       ['signup_start','signup_start','Cadastro iniciado'],
       ['signup_submit','signup_submit','Cadastro enviado'],
       ['email_sent','signup_email_sent','Confirmação enviada'],
-      ['account_accessed','account_accessed','Conta acessada após cadastro'],
+      ['signup_confirmed','signup_confirmed','Cadastro confirmado / primeiro acesso'],
       ['checkout','checkout_start','Checkout iniciado'],
       ['paid','payment_confirmed','Pagamento confirmado']
     ];
