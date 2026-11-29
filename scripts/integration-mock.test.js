@@ -152,11 +152,11 @@ async function main() {
     const analyticsDashboard=await json('/api/admin/conversion-analytics?days=30');
     assert.equal(analyticsDashboard.response.status,200);
     assert.equal(analyticsDashboard.body.funnel[0].sessions,1);
-    assert.equal(analyticsDashboard.body.funnel[1].sessions,1);
-    assert.equal(analyticsDashboard.body.funnel[3].sessions,1);
-    assert.equal(analyticsDashboard.body.funnel[5].sessions,1,'A confirmação de cadastro deve ser registrada.');
-    assert.equal(analyticsDashboard.body.funnel[6].sessions,1,'O checkout deve ser registrado no segundo lote.');
-    assert.equal(analyticsDashboard.body.funnel[7].sessions,1,'O pagamento confirmado deve ser registrado no segundo lote.');
+    assert.equal(analyticsDashboard.body.funnel[2].sessions,1);
+    assert.equal(analyticsDashboard.body.funnel[4].sessions,1);
+    assert.equal(analyticsDashboard.body.funnel[6].sessions,1,'A confirmação de cadastro deve ser registrada.');
+    assert.equal(analyticsDashboard.body.funnel[7].sessions,1,'O checkout deve ser registrado no segundo lote.');
+    assert.equal(analyticsDashboard.body.funnel[8].sessions,1,'O pagamento confirmado deve ser registrado no segundo lote.');
     assert.equal(analyticsDashboard.body.sources[0].key,'instagram');
     assert.equal(analyticsDashboard.body.days,30);
 
