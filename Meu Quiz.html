@@ -1815,9 +1815,12 @@ function updateSubscriptionBubble(status = {}){
 
 async function cancelMySubscription(){
   if(!confirm('Cancelar a renovação automática? Seu acesso continuará até o vencimento já pago.'))return;
-  const res=await authFetch('/api/subscription/cancel',{method:'POST'}),data=await res.json();
-  if(!res.ok)return toast(data.error||'Não foi possível cancelar.','err');
-  toast('Renovação cancelada. O acesso continua até o vencimento.','ok');await refreshSubscription();
+  try{
+    const res=await authFetch('/api/subscription/cancel',{method:'POST'}),data=await res.json();
+    if(!res.ok)return toast(data.error||'Não foi possível cancelar.','err');
+    toast('Renovação cancelada. O acesso continua até o vencimento.','ok');
+    await refreshSubscription();
+  }catch(err){toast('Não foi possível concluir o cancelamento agora. Tente novamente.','err');}
 }
 
 function renderPaywall(status = {}){
@@ -1854,6 +1857,7 @@ function renderPaywall(status = {}){
         </div>
       </div>
       <p style="color:var(--text3);font-size:.76rem;margin-top:1rem">No cartão, a renovação é automática. No PIX, o acesso vale pelo período escolhido e deve ser renovado manualmente ao vencer.</p>
+      ${status.recurring ? '<div style="margin:1rem auto;padding:1rem;max-width:520px;border:1px solid var(--border2);border-radius:12px;background:var(--bg2)"><p style="font-size:.82rem;color:var(--text2);margin-bottom:.65rem">Sua renovação automática ainda pode estar ativa. Você pode cancelá-la mesmo se o acesso tiver vencido.</p><button class="btn btn-ghost btn-sm" onclick="cancelMySubscription()">Cancelar renovação automática</button></div>' : ''}
       <button class="btn btn-ghost" style="margin-top:.8rem" onclick="refreshSubscription()">Já paguei — verificar novamente</button>
     </div>`;
 }
