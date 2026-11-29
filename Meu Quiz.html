@@ -381,14 +381,11 @@ const ANALYTICS_SESSION_KEY='el_analytics_session_v1';
 function analyticsSource(){
   const stored=sessionStorage.getItem('el_analytics_source_v1');if(stored&&['direct','google','instagram','tiktok','facebook','whatsapp','other'].includes(stored))return stored;
   const utm=new URLSearchParams(location.search).get('utm_source')?.toLowerCase();
-  if(['google','instagram','tiktok','facebook','whatsapp'].includes(utm))return utm;
   const host=String(document.referrer||'').toLowerCase();
-  if(host.includes('google.'))return 'google';
-  if(host.includes('instagram.'))return 'instagram';
-  if(host.includes('tiktok.'))return 'tiktok';
-  if(host.includes('facebook.')||host.includes('fb.'))return 'facebook';
-  if(host.includes('whatsapp.'))return 'whatsapp';
-  const resolved=host?'other':'direct';sessionStorage.setItem('el_analytics_source_v1',resolved);return resolved;
+  const resolved=['google','instagram','tiktok','facebook','whatsapp'].includes(utm)?utm:
+    host.includes('google.')?'google':host.includes('instagram.')?'instagram':host.includes('tiktok.')?'tiktok':
+    (host.includes('facebook.')||host.includes('fb.'))?'facebook':host.includes('whatsapp.')?'whatsapp':host?'other':'direct';
+  sessionStorage.setItem('el_analytics_source_v1',resolved);return resolved;
 }
 function analyticsSessionId(){
   let id=sessionStorage.getItem(ANALYTICS_SESSION_KEY);
