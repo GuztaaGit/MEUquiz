@@ -199,7 +199,7 @@ create table if not exists public.conversion_analytics_events (
     'signup_error','login_success','account_accessed','signup_confirmed',
     'checkout_start','checkout_redirect','checkout_error',
     'payment_return_success','payment_return_cancel','payment_return_expired',
-    'payment_confirmed'
+    'payment_confirmed','preview_open','preview_answer'
   )),
   plan text check (plan is null or plan in ('weekly','monthly')),
   method text check (method is null or method in ('pix','card')),
