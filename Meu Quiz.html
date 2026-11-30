@@ -918,7 +918,7 @@ function syncMobileNavAvailability(available){
 function go(t){
   closeMobileNav();
   if(t!=='community')stopCommunity();
-  activeAppPage=t;document.getElementById('dashboard-tools-dock')?.setAttribute('hidden',t!=='dashboard'?'':'');
+  activeAppPage=t;const toolsDock=document.getElementById('dashboard-tools-dock');if(t==='dashboard')toolsDock?.removeAttribute('hidden');else toolsDock?.setAttribute('hidden','');
   document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
   const n=document.getElementById('n-'+t); if(n)n.classList.add('active');
   document.querySelectorAll('.mobile-tab[data-page]').forEach(el=>el.classList.toggle('active',el.dataset.page===t));
