@@ -16,7 +16,7 @@
 const sb=supabase.createClient("https://reqwmxfqxppughbqblly.supabase.co","sb_publishable_ejTSmGZrrqVKy_N_SwU0kQ_9Pkg0ltP");
 let user=null,ideas=[],runs=[],currentOutput=null,currentPrompt="",currentSettings={};
 const $=id=>document.getElementById(id);
-function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c))}
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(t){$("toast").textContent=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3000)}
 async function boot(){const {data:{session}}=await sb.auth.getSession();if(session){user=session.user;enter();load()}}
 function enter(){$("login").classList.add("hidden");$("app").classList.remove("hidden")}
