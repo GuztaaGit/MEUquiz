@@ -49,5 +49,4 @@ create table if not exists public.creatoros_video_jobs (
 alter table public.creatoros_video_jobs enable row level security;
 create policy "users read own CreatorOS video jobs" on public.creatoros_video_jobs for select to authenticated using ((select auth.uid())=user_id);
 create policy "users create own CreatorOS video jobs" on public.creatoros_video_jobs for insert to authenticated with check ((select auth.uid())=user_id);
-create policy "users update own CreatorOS video jobs" on public.creatoros_video_jobs for update to authenticated using ((select auth.uid())=user_id) with check ((select auth.uid())=user_id);
-grant select,insert,update on public.creatoros_video_jobs to authenticated;
+grant select,insert on public.creatoros_video_jobs to authenticated;
