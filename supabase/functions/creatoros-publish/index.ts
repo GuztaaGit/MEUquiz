@@ -24,4 +24,4 @@ try{
  const published=await graph(String(igId)+"/media_publish",token,"POST",new URLSearchParams({creation_id:containerId}));
  await admin.from("creatoros_publish_attempts").update({status:"published",provider_post_id:published.id,provider_container_id:containerId,published_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",attempt.id);
  return json({status:"published",post_id:published.id,platform,job_id:job.id});
-}catch(e){return json({error:e instanceof Error?e.message:"Publish failed"},500)}});
+}catch(e){if(activeAttemptId)await admin.from("creatoros_publish_attempts").update({status:"failed",error_message:(e instanceof Error?e.message:"Publish failed").slice(0,1000),updated_at:new Date().toISOString()}).eq("id",activeAttemptId);return json({error:e instanceof Error?e.message:"Publish failed"},500)}});
