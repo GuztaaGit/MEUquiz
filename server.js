@@ -416,9 +416,11 @@ const ANALYTICS_EVENTS = new Set([
   'signup_error','login_success','account_accessed','signup_confirmed',
   'checkout_start','checkout_redirect','checkout_error',
   'payment_return_success','payment_return_cancel','payment_return_expired',
-  'payment_confirmed'
+  'payment_confirmed','preview_open','preview_answer'
 ]);
 const ANALYTICS_SOURCES = new Set(['direct','google','instagram','tiktok','facebook','whatsapp','other']);
+const ANALYTICS_TAG_MAX=120;
+function cleanAnalyticsTag(value){return String(value||'').trim().slice(0,ANALYTICS_TAG_MAX).replace(/[<>]/g,'')||null;}
 
 app.post('/api/analytics/events', rateLimit({ windowMs: 60 * 1000, max: 45, prefix: 'analytics' }), async (req, res) => {
   try {
@@ -435,7 +437,8 @@ app.post('/api/analytics/events', rateLimit({ windowMs: 60 * 1000, max: 45, pref
       const method = ['pix','card'].includes(event?.method) ? event.method : null;
       const source = ANALYTICS_SOURCES.has(event?.source) ? event.source : 'other';
       const device = ['mobile','desktop'].includes(event?.device) ? event.device : null;
-      return [{ session_id: sessionId, event_name: eventName, plan, method, source, device }];
+      const campaign=cleanAnalyticsTag(event?.campaign),content=cleanAnalyticsTag(event?.content),medium=cleanAnalyticsTag(event?.medium),term=cleanAnalyticsTag(event?.term),adset=cleanAnalyticsTag(event?.adset),ad=cleanAnalyticsTag(event?.ad);
+      return [{ session_id: sessionId, event_name: eventName, plan, method, source, device,campaign,content,medium,term,adset,ad }];
     });
     if (!rows.length) return res.status(202).json({ accepted: 0 });
     await axios.post(`${required('SUPABASE_URL')}/rest/v1/conversion_analytics_events`, rows, {
@@ -458,7 +461,7 @@ app.get('/api/admin/conversion-analytics', requireAdmin, async (req, res) => {
     const pageSize = 1000;
     for (let offset = 0; offset < 25000; offset += pageSize) {
       const { data } = await axios.get(`${required('SUPABASE_URL')}/rest/v1/conversion_analytics_events`, {
-        params: { select: 'session_id,event_name,plan,method,source,device,created_at', created_at: `gte.${from}`, order: 'created_at.desc', limit: pageSize, offset },
+        params: { select: 'session_id,event_name,plan,method,source,device,campaign,content,medium,term,adset,ad,created_at', created_at: `gte.${from}`, order: 'created_at.desc', limit: pageSize, offset },
         headers: supabaseHeaders(), timeout: 10000
       });
       all.push(...(data || []));
@@ -528,7 +531,7 @@ app.get('/api/admin/conversion-analytics', requireAdmin, async (req, res) => {
       funnel, eventCounts, daily: Object.values(daily).sort((a,b)=>a.date.localeCompare(b.date)),
       sources: Object.entries(sourceCounts).map(([key,set])=>({key,sessions:set.size})).sort((a,b)=>b.sessions-a.sessions),
       plans: by('plan','checkout_start'), payments: by('method','checkout_start'),
-      planPurchases: by('plan','payment_confirmed'), methodPurchases: by('method','payment_confirmed')
+      planPurchases: by('plan','payment_confirmed'), methodPurchases: by('method','payment_confirmed'), campaigns: by('campaign','landing_view'), creatives: by('content','landing_view'), campaignPurchases: by('campaign','payment_confirmed'), creativePurchases: by('content','payment_confirmed')
     });
   } catch (err) {
     console.error('Falha painel conversão:', err.response?.data || err.message);

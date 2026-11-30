@@ -41,6 +41,8 @@ assert(html.includes('Verificando a confirmação automaticamente') || html.incl
 assert(html.includes("paymentState==='expired'") && html.includes('O checkout expirou. Gere um novo pagamento'), 'O retorno de checkout expirado não oferece recuperação clara.');
 assert(html.includes("selectedPlan==='weekly'") && html.includes("selectedPlan==='monthly'"), 'O checkout não destaca o plano escolhido previamente.');
 
+assert(html.includes('free-preview-modal') && html.includes('openFreePreview') && html.includes('answerFreePreview'), 'Prévia gratuita do quiz ausente.');
+assert(html.includes('utm_campaign') && html.includes('utm_content') && html.includes('campaign:attr.utm_campaign'), 'UTM campanha/criativo ausente.');
 assert(html.includes('/assets/professional.css'), 'O design profissional não está vinculado ao HTML.');
 assert(html.includes('MOTIVATION_SLOT_MS=30*60*1000'), 'As frases motivacionais não estão configuradas para mudar a cada 30 minutos.');
 assert(html.includes("document.addEventListener('visibilitychange'"), 'As frases motivacionais não sincronizam quando o usuário volta para a aba.');
