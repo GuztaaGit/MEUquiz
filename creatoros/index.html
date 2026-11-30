@@ -37,7 +37,7 @@ window.queue=async()=>{
     const data=await resp.json();
     if(!resp.ok)throw new Error(data.error||"Erro na execução");
     result.textContent=data.output||"A IA não retornou texto.";
-    if(data.sources?.length){result.textContent+="\\n\\nFONTES\\n"+data.sources.map(s=>s.title+" — "+s.url).join("\n")}
+    if(data.sources?.length){result.textContent+="\n\nFONTES\n"+data.sources.map(s=>s.title+" — "+s.url).join("\n")}
     await sb.from("creatoros_agent_runs").insert({owner_id:u.id,agent_name:"research_script_agent",action:"research_brief_script",status:"completed",details:{prompt:p,output:data.output,sources:data.sources,response_id:data.response_id}});
     await sb.from("creatoros_tasks").insert({owner_id:u.id,agent:"research_script_agent",task_type:"research_brief_script",status:"completed",prompt:p,output:{text:data.output,sources:data.sources,response_id:data.response_id}});
     $("tasks").textContent="✓ Execução concluída e registrada para revisão.";
