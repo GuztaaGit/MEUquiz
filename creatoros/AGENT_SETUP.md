@@ -4,7 +4,7 @@ The `creatoros-agent` Supabase Edge Function performs authenticated research usi
 
 ## Required secret
 
-In the Supabase project `creatoros-core`, open **Edge Functions → Secrets** and add `OPENAI_API_KEY` with your OpenAI API key. Keep it server-side; do not add it to the HTML or Git repository. Optional: `CREATOROS_MODEL` (defaults to `gpt-5-mini`).
+In the Supabase project `creatoros-core`, open **Edge Functions → Secrets** and add `OPENAI_API_KEY` with your OpenAI API key. Keep it server-side; do not add it to the HTML or Git repository. Optional: `CREATOROS_MODEL` (defaults to `gpt-5-mini`). The agent limits each account to 3 research runs per 10 minutes.
 
 ## Endpoint
 
