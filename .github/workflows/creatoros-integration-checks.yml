@@ -30,3 +30,4 @@ jobs:
           deno-version: v2.x
       - run: deno check supabase/functions/creatoros-social-oauth/index.ts
       - run: deno check supabase/functions/creatoros-video-jobs/index.ts
+      - run: deno check supabase/functions/creatoros-publish/index.ts
