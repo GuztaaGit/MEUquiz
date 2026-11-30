@@ -135,6 +135,12 @@ Deno.serve(async (req: Request) => {
     duration: String(body?.duration ?? "45 a 60 segundos").slice(0, 50)
   };
   const admin = createClient(SB_URL, SB_SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
+  const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const recent = await admin.from("creatoros_tasks").select("id", { count: "exact", head: true })
+    .eq("owner_id", authData.user.id).eq("task_type", "research_and_script").gte("created_at", since);
+  if (recent.error) return reply({ error: "Não consegui verificar o limite de uso. Tente novamente." }, 500, origin);
+  if ((recent.count ?? 0) >= 3) return reply({ error: "Limite de segurança: até 3 pesquisas/roteiros a cada 10 minutos. Aguarde um pouco e tente novamente." }, 429, origin);
+
   const task = await admin.from("creatoros_tasks").insert({
     owner_id: authData.user.id, agent: "research-writer", task_type: "research_and_script",
     status: "running", prompt
