@@ -1297,6 +1297,15 @@ app.get('/api/electric-news', requireActiveSubscription, async (req, res) => {
     res.status(502).json({ error: 'Não foi possível atualizar as notícias agora.' });
   }
 });
+// CreatorOS Studio static route: included explicitly in vercel.json's server bundle.
+app.use('/creatoros', express.static(path.join(__dirname, 'creatoros'), {
+  index: 'index.html',
+  fallthrough: true,
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
+  }
+}));
+
 app.get('/', (req, res) => {
   // O HTML sempre é revalidado. Os assets continuam com cache longo e usam
   // uma versão no URL, evitando que uma atualização visual fique presa no
