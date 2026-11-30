@@ -3,6 +3,7 @@ create table if not exists public.creatoros_oauth_states (
  state text primary key,
  user_id uuid not null references auth.users(id) on delete cascade,
  platform text not null check(platform in ('instagram','tiktok','youtube')),
+ code_verifier text,
  expires_at timestamptz not null,
  used_at timestamptz,
  created_at timestamptz not null default now()
