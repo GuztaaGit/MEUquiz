@@ -420,7 +420,7 @@ const ANALYTICS_EVENTS = new Set([
 ]);
 const ANALYTICS_SOURCES = new Set(['direct','google','instagram','tiktok','facebook','whatsapp','other']);
 const ANALYTICS_TAG_MAX=120;
-function cleanAnalyticsTag(value){return String(value||'').trim().slice(0,ANALYTICS_TAG_MAX).replace(/[<>]/g,'')||null;
+function cleanAnalyticsTag(value){return String(value||'').trim().slice(0,ANALYTICS_TAG_MAX).replace(/[<>]/g,'')||null;}
 
 app.post('/api/analytics/events', rateLimit({ windowMs: 60 * 1000, max: 45, prefix: 'analytics' }), async (req, res) => {
   try {
