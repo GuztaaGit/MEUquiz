@@ -58,10 +58,10 @@ const schema = {
       type: "array",
       items: {
         type: "object", additionalProperties: false,
-        required: ["scene_number", "seconds", "narration", "visual", "on_screen_text", "editing_notes"],
+        required: ["scene_number", "seconds", "narration", "visual", "image_prompt", "motion_prompt", "on_screen_text", "editing_notes"],
         properties: {
           scene_number: { type: "integer" }, seconds: { type: "string" }, narration: { type: "string" },
-          visual: { type: "string" }, on_screen_text: { type: "string" }, editing_notes: { type: "string" }
+          visual: { type: "string" }, image_prompt: { type: "string" }, motion_prompt: { type: "string" }, on_screen_text: { type: "string" }, editing_notes: { type: "string" }
         }
       }
     },
