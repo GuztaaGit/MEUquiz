@@ -126,7 +126,7 @@ function validateResult(result: any) {
   const validUrl = (value: unknown) => {
     try { const url = new URL(String(value)); return url.protocol === "https:"; } catch { return false; }
   };
-  result.sources = (Array.isArray(result.sources) ? result.sources : []).filter((source: any) => validUrl(source?.url)).slice(0, 12);\n  result.trends = (Array.isArray(result.trends) ? result.trends : []).filter((trend: any) => validUrl(trend?.source_url)).slice(0, 8);
+  result.sources = (Array.isArray(result.sources) ? result.sources : []).filter((source: any) => validUrl(source?.url)).slice(0, 12);
   result.trends = (Array.isArray(result.trends) ? result.trends : []).filter((trend: any) => validUrl(trend?.source_url)).slice(0, 8);
   result.hashtags = (Array.isArray(result.hashtags) ? result.hashtags : []).slice(0, 20);
   result.production_notes = (Array.isArray(result.production_notes) ? result.production_notes : []).slice(0, 15);
