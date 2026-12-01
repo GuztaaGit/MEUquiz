@@ -34,6 +34,11 @@ CreatorOS-Studio/
 8. Implement TikTok and YouTube publishers using official APIs, with idempotency and explicit publish confirmation.
 9. Test the entire flow using mocks and non-production test accounts; do not publish publicly.
 
+## Progress update — 2026-12-01
+- Added a script-to-video pipeline handoff in the UI: generated/reloaded script can prefill the video-job form with the script and calculated duration; the user must review and manually submit.
+- CI now uses Deno npm dependency auto-install for edge-function checks.
+- Agent syntax fixes are committed and awaiting fresh CI validation.
+
 ## Current known gaps
 - OAuth has not been validated against real providers.
 - TikTok and YouTube publisher adapters are not complete.
