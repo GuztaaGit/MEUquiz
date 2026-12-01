@@ -201,7 +201,8 @@ Deno.serve(async (req: Request) => {
         tools: [{ type: "web_search" }],
         text: { format: { type: "json_schema", name: "creatoros_research_writer", strict: true, schema } },
         max_output_tokens: 5000
-      })
+      }),
+      signal: AbortSignal.timeout(90_000)
     });
     if (!api.ok) {
       await admin.from("creatoros_tasks").update({ status: "failed", output: { error: "OpenAI API error", http_status: api.status }, updated_at: new Date().toISOString() }).eq("id", task.data.id);
