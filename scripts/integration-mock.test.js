@@ -119,6 +119,27 @@ async function main() {
     assert.equal(asset.status, 200);
     assert.equal(asset.headers.get('strict-transport-security'), 'max-age=31536000; includeSubDomains');
 
+    const creatoros = await fetch(`${baseUrl}/creatoros`);
+    assert.equal(creatoros.status, 200);
+    assert.equal(new URL(creatoros.url).pathname, '/creatoros');
+    assert.equal(creatoros.headers.get('cache-control'), 'no-store, max-age=0, must-revalidate');
+    const creatorosHtml = await creatoros.text();
+    assert.match(creatorosHtml, /<title>CreatorOS Studio<\/title>/);
+    assert.match(creatorosHtml, /href="\/creatoros\/manifest\.json"/);
+    assert.match(creatorosHtml, /@supabase\/supabase-js@2/);
+    assert.match(creatorosHtml, /<style>/);
+
+    const creatorosSlash = await fetch(`${baseUrl}/creatoros/`);
+    assert.equal(creatorosSlash.status, 200);
+    assert.equal(new URL(creatorosSlash.url).pathname, '/creatoros/');
+
+    const creatorosManifest = await fetch(`${baseUrl}/creatoros/manifest.json`);
+    assert.equal(creatorosManifest.status, 200);
+    assert.match(creatorosManifest.headers.get('content-type') || '', /application\/json/);
+    const manifest = await creatorosManifest.json();
+    assert.equal(manifest.start_url, '/creatoros/');
+    assert.equal(manifest.scope, '/creatoros/');
+
     const weeklyPix = await json('/api/create-checkout', { method: 'POST', body: JSON.stringify({ plan: 'weekly', method: 'pix' }) });
     assert.equal(weeklyPix.response.status, 200);
     assert.match(weeklyPix.body.url, /^https:\/\/checkout\.asaas\.test\//);

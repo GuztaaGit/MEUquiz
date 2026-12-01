@@ -34,6 +34,15 @@ app.use('/assets', express.static(path.join(__dirname, 'assets'), {
   maxAge: '365d',
   fallthrough: false
 }));
+const creatorosDirectory = path.join(__dirname, 'creatoros');
+app.get(['/creatoros', '/creatoros/'], (req, res) => {
+  res.set('Cache-Control', 'no-store, max-age=0, must-revalidate');
+  res.sendFile(path.join(creatorosDirectory, 'index.html'));
+});
+app.use('/creatoros', express.static(creatorosDirectory, {
+  fallthrough: true,
+  index: false
+}));
 const PORT = process.env.PORT || 3000;
 const CANONICAL_SITE_URL = 'https://eletrolearn.vercel.app';
 const configuredSiteUrl = (process.env.SITE_URL || CANONICAL_SITE_URL).replace(/\/$/, '');
