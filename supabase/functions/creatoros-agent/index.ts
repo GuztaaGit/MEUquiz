@@ -152,7 +152,8 @@ Deno.serve(async (req: Request) => {
   let body: any;
   try { body = await req.json(); } catch { return reply({ error: "JSON inválido." }, 400, origin); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return reply({ error: "Corpo da requisição inválido." }, 400, origin);
-  if (typeof body.prompt !== "string") return reply({ error: "O prompt deve ser texto." }, 400, origin);\n  const prompt = body.prompt.trim();
+  if (typeof body.prompt !== "string") return reply({ error: "O prompt deve ser texto." }, 400, origin);
+  const prompt = body.prompt.trim();
   if (!prompt) return reply({ error: "Escreva seu prompt." }, 400, origin);
   if (prompt.length > 5000) return reply({ error: "Limite do prompt: 5.000 caracteres." }, 400, origin);
   const settings = {
@@ -177,7 +178,8 @@ Deno.serve(async (req: Request) => {
     owner_id: authData.user.id, agent_name: "Research & Writer", action: "research_and_script",
     status: "running", details: { task_id: task.data.id, ...settings }
   }).select("id").single();
-  if (run.error) {\n    await admin.from("creatoros_tasks").update({ status: "failed", output: { error: "Falha ao registrar execução." }, updated_at: new Date().toISOString() }).eq("id", task.data.id);\n    return reply({ error: "Falha ao registrar execução do agente." }, 500, origin);\n  }\n  const runId = run.data.id;
+  if (run.error) {
+    await admin.from("creatoros_tasks").update({ status: "failed", output: { error: "Falha ao registrar execução." }, updated_at: new Date().toISOString() }).eq("id", task.data.id);\n    return reply({ error: "Falha ao registrar execução do agente." }, 500, origin);\n  }\n  const runId = run.data.id;
 
   const instructions = [
     "Você é o agente Research & Writer do CreatorOS Studio.",
