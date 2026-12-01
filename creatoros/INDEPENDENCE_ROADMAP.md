@@ -60,3 +60,10 @@ See each component README. Keep values out of this file. Frontend should use pub
 - Agent timeout, malformed input, provider errors, and rate-limit behavior tested with mocks.
 - Worker health/queue, media validation, signed preview, and failure callbacks tested.
 - Social integrations are read/status-only until explicit publish approval.
+
+
+## Progress update — open-source video toolkits (2026-12-01)
+- Located and linked HyperFrames, FFmpeg Skill, Whisper, yt-dlp, Claude Shorts, Ghost Editor, and Motion Skills in the Production UI.
+- Added workflow presets to the video-job form and server-side validation/routing instructions in `creatoros-video-jobs`.
+- Added `creatoros/VIDEO_TOOLKITS.md` with roles, status, next integration sequence, safety, and licensing notes.
+- These are reference links and prompt routing only at this stage; the renderer does not yet execute these toolkits. Actual adapter installation, tests, and media processing are still pending.
