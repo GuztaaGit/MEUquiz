@@ -1298,6 +1298,13 @@ app.get('/api/electric-news', requireActiveSubscription, async (req, res) => {
   }
 });
 // CreatorOS Studio static route: included explicitly in vercel.json's server bundle.
+app.get('/creatoros/', (req, res, next) => {
+  require('fs').readFile(path.join(__dirname, 'creatoros', 'index.html'), 'utf8', (err, html) => {
+    if (err) return next(err);
+    res.set('Cache-Control', 'no-store, max-age=0, must-revalidate');
+    res.type('html').send(html.replace('</body>', '<script src="/creatoros/integrations.js"></script></body>'));
+  });
+});
 app.use('/creatoros', express.static(path.join(__dirname, 'creatoros'), {
   index: 'index.html',
   fallthrough: true,
