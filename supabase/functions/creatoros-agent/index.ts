@@ -151,7 +151,8 @@ Deno.serve(async (req: Request) => {
 
   let body: any;
   try { body = await req.json(); } catch { return reply({ error: "JSON inválido." }, 400, origin); }
-  if (!body || typeof body !== "object" || Array.isArray(body)) return reply({ error: "Corpo da requisição inválido." }, 400, origin);\n  if (typeof body.prompt !== "string") return reply({ error: "O prompt deve ser texto." }, 400, origin);\n  const prompt = body.prompt.trim();
+  if (!body || typeof body !== "object" || Array.isArray(body)) return reply({ error: "Corpo da requisição inválido." }, 400, origin);
+  if (typeof body.prompt !== "string") return reply({ error: "O prompt deve ser texto." }, 400, origin);\n  const prompt = body.prompt.trim();
   if (!prompt) return reply({ error: "Escreva seu prompt." }, 400, origin);
   if (prompt.length > 5000) return reply({ error: "Limite do prompt: 5.000 caracteres." }, 400, origin);
   const settings = {
