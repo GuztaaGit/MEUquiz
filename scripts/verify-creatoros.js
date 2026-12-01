@@ -7,4 +7,7 @@ if (matches.length !== 1) {
   throw new Error("CreatorOS must contain exactly one inline application script.");
 }
 new vm.Script(matches[0][1], { filename: "creatoros/index.html:inline-script" });
-console.log("CreatorOS inline JavaScript syntax: OK");
+for (const required of ["sendProduction", "sendToProduction", "ROTEIRO PARA PRODUÇÃO VERTICAL 9:16", "Salvar no pipeline · Revisão"]) {
+  if (!html.includes(required)) throw new Error(`CreatorOS pipeline handoff missing: ${required}`);
+}
+console.log("CreatorOS inline JavaScript syntax and pipeline handoff: OK");
