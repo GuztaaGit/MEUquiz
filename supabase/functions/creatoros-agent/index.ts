@@ -80,17 +80,21 @@ const schema = {
   }
 };
 
+const configuredOrigins = (Deno.env.get("CREATOROS_ALLOWED_ORIGINS") ?? "")
+  .split(",").map((value) => value.trim()).filter(Boolean);
 function allowedOrigin(origin: string) {
-  return !origin || origin === "http://localhost:3000" || origin === "http://localhost:5173" ||
-    origin === "https://eletrolearn.vercel.app" || /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
+  if (!origin) return true;
+  return origin === "http://localhost:3000" || origin === "http://localhost:5173" ||
+    /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin) || configuredOrigins.includes(origin);
 }
 function headers(origin: string) {
-  return {
-    "Access-Control-Allow-Origin": origin && allowedOrigin(origin) ? origin : "https://eletrolearn.vercel.app",
+  const result: Record<string, string> = {
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin"
   };
+  if (origin && allowedOrigin(origin)) result["Access-Control-Allow-Origin"] = origin;
+  return result;
 }
 function reply(body: unknown, status: number, origin: string) {
   return new Response(JSON.stringify(body), { status, headers: { ...headers(origin), "Content-Type": "application/json" } });
@@ -110,7 +114,7 @@ function citations(response: any) {
 }
 
 function validateResult(result: any) {
-  if (!result || typeof result !== "object") throw new Error("Resposta inválida do agente.");
+  if (!result || typeof result !== "object" || Array.isArray(result)) throw new Error("Resposta inválida do agente.");
   if (!Array.isArray(result.ideas) || result.ideas.length !== 5) throw new Error("O agente não retornou exatamente 5 ideias.");
   if (!Array.isArray(result.script) || result.script.length < 2 || result.script.length > 12) throw new Error("Roteiro inválido: quantidade de cenas fora do limite.");
   if (!result.selected_idea || typeof result.selected_idea.title !== "string" || !result.selected_idea.title.trim()) throw new Error("O agente não selecionou uma ideia válida.");
@@ -122,8 +126,8 @@ function validateResult(result: any) {
   const validUrl = (value: unknown) => {
     try { const url = new URL(String(value)); return url.protocol === "https:"; } catch { return false; }
   };
-  result.sources = (Array.isArray(result.sources) ? result.sources : []).filter((source: any) => validUrl(source?.url)).slice(0, 12);
-  result.trends = (Array.isArray(result.trends) ? result.trends : []).slice(0, 8);
+  result.sources = (Array.isArray(result.sources) ? result.sources : []).filter((source: any) => validUrl(source?.url)).slice(0, 12);\n  result.trends = (Array.isArray(result.trends) ? result.trends : []).filter((trend: any) => validUrl(trend?.source_url)).slice(0, 8);
+  result.trends = (Array.isArray(result.trends) ? result.trends : []).filter((trend: any) => validUrl(trend?.source_url)).slice(0, 8);
   result.hashtags = (Array.isArray(result.hashtags) ? result.hashtags : []).slice(0, 20);
   result.production_notes = (Array.isArray(result.production_notes) ? result.production_notes : []).slice(0, 15);
   result.caption = String(result.caption ?? "").slice(0, 3000);
@@ -147,7 +151,7 @@ Deno.serve(async (req: Request) => {
 
   let body: any;
   try { body = await req.json(); } catch { return reply({ error: "JSON inválido." }, 400, origin); }
-  const prompt = String(body?.prompt ?? "").trim();
+  if (!body || typeof body !== "object" || Array.isArray(body)) return reply({ error: "Corpo da requisição inválido." }, 400, origin);\n  if (typeof body.prompt !== "string") return reply({ error: "O prompt deve ser texto." }, 400, origin);\n  const prompt = body.prompt.trim();
   if (!prompt) return reply({ error: "Escreva seu prompt." }, 400, origin);
   if (prompt.length > 5000) return reply({ error: "Limite do prompt: 5.000 caracteres." }, 400, origin);
   const settings = {
@@ -172,7 +176,7 @@ Deno.serve(async (req: Request) => {
     owner_id: authData.user.id, agent_name: "Research & Writer", action: "research_and_script",
     status: "running", details: { task_id: task.data.id, ...settings }
   }).select("id").single();
-  const runId = run.data?.id ?? null;
+  if (run.error) {\n    await admin.from("creatoros_tasks").update({ status: "failed", output: { error: "Falha ao registrar execução." }, updated_at: new Date().toISOString() }).eq("id", task.data.id);\n    return reply({ error: "Falha ao registrar execução do agente." }, 500, origin);\n  }\n  const runId = run.data.id;
 
   const instructions = [
     "Você é o agente Research & Writer do CreatorOS Studio.",
@@ -212,9 +216,9 @@ Deno.serve(async (req: Request) => {
     if (runId) await admin.from("creatoros_agent_runs").update({ status: "completed", details: stored }).eq("id", runId);
     return reply({ task_id: task.data.id, run_id: runId, ...stored }, 200, origin);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Erro inesperado.";
-    await admin.from("creatoros_tasks").update({ status: "failed", output: { error: message }, updated_at: new Date().toISOString() }).eq("id", task.data.id);
-    if (runId) await admin.from("creatoros_agent_runs").update({ status: "failed", details: { task_id: task.data.id, error: message } }).eq("id", runId);
-    return reply({ error: "Falha ao gerar roteiro: " + message }, 500, origin);
+    const message = err instanceof Error ? err.message : "Erro inesperado.";\n    const safeMessage = message.includes("timed out") || message.includes("Timeout") ? "A pesquisa excedeu o tempo limite." : message.slice(0, 300);
+    await admin.from("creatoros_tasks").update({ status: "failed", output: { error: safeMessage }, updated_at: new Date().toISOString() }).eq("id", task.data.id);
+    if (runId) await admin.from("creatoros_agent_runs").update({ status: "failed", details: { task_id: task.data.id, error: safeMessage } }).eq("id", runId);
+    return reply({ error: "Falha ao gerar roteiro: " + safeMessage }, 500, origin);
   }
 });
