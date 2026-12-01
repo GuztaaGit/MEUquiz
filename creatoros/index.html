@@ -24,6 +24,6 @@ function render(){$("nIdeas").textContent=ideas.length;$("nProd").textContent=id
 $("ideaForm").onsubmit=async e=>{e.preventDefault();let {error}=await sb.from("creatoros_ideas").insert({owner_id:u.id,title:$("title").value,niche:$("niche").value,prompt:$("prompt").value});if(error){toast(error.message);return}e.target.reset();await load();show("home");toast("Ideia salva")};
 window.status=async(id,s)=>{let {error}=await sb.from("creatoros_ideas").update({status:s,updated_at:new Date().toISOString()}).eq("id",id);if(error)toast(error.message);else{await load();toast("Atualizado")}};
 window.queue=async()=>{let p=$("taskPrompt").value.trim();if(!p)return toast("Escreva um prompt");let {error}=await sb.from("creatoros_tasks").insert({owner_id:u.id,agent:"orchestrator",task_type:"prompt_task",prompt:p});if(error)toast(error.message);else{$("taskPrompt").value="";toast("Prompt adicionado à fila");$("tasks").innerHTML='<p class="mut">Solicitação registrada. Worker de IA ainda não conectado.</p>'}};
-window.show=v=>{document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));$(v).classList.remove("hidden");document.querySelectorAll("[data-v]").forEach(n=>n.classList.toggle("active",n.dataset.v===v)};
+window.show=v=>{document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));$(v).classList.remove("hidden");document.querySelectorAll("[data-v]").forEach(n=>n.classList.toggle("active",n.dataset.v===v))};
 document.querySelectorAll("[data-v]").forEach(n=>n.onclick=()=>show(n.dataset.v));boot();
 </script></body></html>
