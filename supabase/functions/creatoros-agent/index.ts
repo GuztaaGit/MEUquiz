@@ -113,6 +113,25 @@ function citations(response: any) {
   return [...found.values()];
 }
 
+function normalizeHttpsUrl(value: unknown): string | null {
+  try { const url = new URL(String(value)); if (url.protocol !== "https:") return null; url.hash = ""; return url.toString(); } catch { return null; }
+}
+function mergeEvidence(result: any, citations: Array<{title:string,url:string}>) {
+  const evidence = new Map<string,{title:string,url:string}>();
+  for (const c of citations) { const url=normalizeHttpsUrl(c.url); if(url) evidence.set(url,{title:String(c.title||url).slice(0,300),url}); }
+  // Model-provided URLs are not treated as verified unless the web tool returned a citation for them.
+  const verified = [...evidence.values()];
+  result.sources = verified.slice(0,12).map((source)=>({
+    title:source.title,url:source.url,
+    why_it_matters:(result.sources||[]).find((s:any)=>normalizeHttpsUrl(s?.url)===source.url)?.why_it_matters || "Fonte efetivamente citada pela ferramenta de pesquisa."
+  }));
+  result.trends=(Array.isArray(result.trends)?result.trends:[]).filter((trend:any)=> {
+    const url=normalizeHttpsUrl(trend?.source_url); return url && evidence.has(url);
+  }).slice(0,8);
+  result.evidence_status=verified.length ? "tool_citations_only" : "no_verified_web_citations";
+  result.fact_check_notice=verified.length ? "As fontes abaixo foram citadas pela ferramenta web na execução. Isso não significa que cada afirmação do roteiro esteja comprovada; revise as alegações antes de publicar." : "A ferramenta não retornou citações verificáveis nesta execução. O conteúdo não deve ser tratado como pesquisa factual confirmada.";
+  return result;
+}
 function validateResult(result: any) {
   if (!result || typeof result !== "object" || Array.isArray(result)) throw new Error("Resposta inválida do agente.");
   if (!Array.isArray(result.ideas) || result.ideas.length !== 5) throw new Error("O agente não retornou exatamente 5 ideias.");
