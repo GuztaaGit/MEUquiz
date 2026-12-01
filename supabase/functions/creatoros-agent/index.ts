@@ -221,7 +221,8 @@ Deno.serve(async (req: Request) => {
     if (runId) await admin.from("creatoros_agent_runs").update({ status: "completed", details: stored }).eq("id", runId);
     return reply({ task_id: task.data.id, run_id: runId, ...stored }, 200, origin);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Erro inesperado.";\n    const safeMessage = message.includes("timed out") || message.includes("Timeout") ? "A pesquisa excedeu o tempo limite." : message.slice(0, 300);
+    const message = err instanceof Error ? err.message : "Erro inesperado."; 
+    const safeMessage = message.includes("timed out") || message.includes("Timeout") ? "A pesquisa excedeu o tempo limite." : message.slice(0, 300);
     await admin.from("creatoros_tasks").update({ status: "failed", output: { error: safeMessage }, updated_at: new Date().toISOString() }).eq("id", task.data.id);
     if (runId) await admin.from("creatoros_agent_runs").update({ status: "failed", details: { task_id: task.data.id, error: safeMessage } }).eq("id", runId);
     return reply({ error: "Falha ao gerar roteiro: " + safeMessage }, 500, origin);
