@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict");
+const {normalizeScript}=require("../creatoros-renderer/script-contract");
+const good={title:"Teste",scenes:[{narration:"Cena um",visual:"Imagem um",on_screen_text:"Texto 1"},{narration:"Cena dois",image_prompt:"Imagem detalhada",caption:"Texto 2"}]};
+const result=normalizeScript(good);
+assert.equal(result.scenes.length,2);
+assert.equal(result.scenes[0].caption,"Texto 1");
+assert.equal(result.scenes[1].visual,"Imagem detalhada");
+assert.equal(result.title,"Teste");
+assert.throws(()=>normalizeScript({scenes:[{narration:"Só uma",visual:"Cena"}]}),/2-12 scenes/);
+assert.throws(()=>normalizeScript({scenes:Array(13).fill({narration:"x",visual:"y"})}),/2-12 scenes/);
+assert.throws(()=>normalizeScript({scenes:[{narration:"",visual:""},{narration:"",visual:""}]}),/invalid scenes/);
+assert.equal(normalizeScript({scenes:[{narration:"n".repeat(4000),visual:"v".repeat(5000)},{narration:"x",visual:"y"}]}).scenes[0].narration.length,3000);
+console.log("CreatorOS script contract tests: OK");
