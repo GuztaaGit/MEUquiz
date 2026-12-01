@@ -8,9 +8,7 @@ Repository references discovered and surfaced in the CreatorOS Production UI:
 | FFmpeg Skill | https://github.com/kajisho5/ffmpeg-skill | Local edit operations, captions, reframing, audio and delivery checks | UI reference + workflow preset; worker integration pending |
 | Whisper | https://github.com/openai/whisper | Transcription and timestamped captions | UI reference + workflow preset; worker integration pending |
 | yt-dlp | https://github.com/yt-dlp/yt-dlp | Authorized URL ingest | UI reference; ingest endpoint pending |
-| Claude Shorts | https://github.com/AgriciDaniel/claude-shorts | Long-form clip discovery, scoring and short-form exports | UI reference + preset; dependency/compatibility review pending |
-
-| Motion Skills | https://github.com/iart-ai/motion-skills | Motion graphics, kinetic typography, explainers and social visuals | UI reference + preset; skill extraction/adapter pending |
+| Claude Shorts | https://github.com/AgriciDaniel/claude-shorts | MIT long-to-shorts workflow and weighted clip scoring | UI reference + preset; adapter review pending |\n| Motion Skills | https://github.com/iart-ai/motion-skills | Motion graphics, kinetic typography, explainers and social visuals | UI reference + preset; skill extraction/adapter pending |
 
 ## What was added
 - Production page now lists six repositories with short descriptions and direct GitHub links.
@@ -24,8 +22,8 @@ Repository references discovered and surfaced in the CreatorOS Production UI:
 2. Add Whisper or faster-whisper transcription adapter; emit transcript segments with timestamps and SRT/VTT.
 3. Add clip selection/scoring and render a selected clip using FFmpeg; never auto-download unauthorized content.
 4. Integrate HyperFrames for HTML motion compositions and use FFmpeg for final mux/delivery verification.
-6. Add Motion Skills selectively: import only reviewed, pinned skill assets rather than fetching arbitrary repository scripts at runtime.
-7. Create tests for each adapter using synthetic/sample media; run no paid generation or social publication without explicit user approval.
+5. Add Motion Skills selectively: import only reviewed, pinned skill assets rather than fetching arbitrary repository scripts at runtime.
+6. Create tests for each adapter using synthetic/sample media; run no paid generation or social publication without explicit user approval.
 
 ## Security and licensing
 - Do not execute arbitrary code fetched from GitHub at runtime.
