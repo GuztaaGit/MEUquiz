@@ -179,7 +179,8 @@ Deno.serve(async (req: Request) => {
     status: "running", details: { task_id: task.data.id, ...settings }
   }).select("id").single();
   if (run.error) {
-    await admin.from("creatoros_tasks").update({ status: "failed", output: { error: "Falha ao registrar execução." }, updated_at: new Date().toISOString() }).eq("id", task.data.id);\n    return reply({ error: "Falha ao registrar execução do agente." }, 500, origin);\n  }\n  const runId = run.data.id;
+    await admin.from("creatoros_tasks").update({ status: "failed", output: { error: "Falha ao registrar execução." }, updated_at: new Date().toISOString() }).eq("id", task.data.id);
+    return reply({ error: "Falha ao registrar execução do agente." }, 500, origin);\n  }\n  const runId = run.data.id;
 
   const instructions = [
     "Você é o agente Research & Writer do CreatorOS Studio.",
