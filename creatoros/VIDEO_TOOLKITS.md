@@ -8,7 +8,8 @@ Repository references discovered and surfaced in the CreatorOS Production UI:
 | FFmpeg Skill | https://github.com/kajisho5/ffmpeg-skill | Local edit operations, captions, reframing, audio and delivery checks | UI reference + workflow preset; worker integration pending |
 | Whisper | https://github.com/openai/whisper | Transcription and timestamped captions | UI reference + workflow preset; worker integration pending |
 | yt-dlp | https://github.com/yt-dlp/yt-dlp | Authorized URL ingest | UI reference; ingest endpoint pending |
-| Claude Shorts | https://github.com/AgriciDaniel/claude-shorts | MIT long-to-shorts workflow and weighted clip scoring | UI reference + preset; adapter review pending |\n| Motion Skills | https://github.com/iart-ai/motion-skills | Motion graphics, kinetic typography, explainers and social visuals | UI reference + preset; skill extraction/adapter pending |
+| Claude Shorts | https://github.com/AgriciDaniel/claude-shorts | MIT long-to-shorts workflow and weighted clip scoring | UI reference + preset; adapter review pending |
+| Motion Skills | https://github.com/iart-ai/motion-skills | Motion graphics, kinetic typography, explainers and social visuals | UI reference + preset; skill extraction/adapter pending |
 
 ## What was added
 - Production page now lists six repositories with short descriptions and direct GitHub links.
