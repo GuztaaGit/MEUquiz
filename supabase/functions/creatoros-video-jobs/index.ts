@@ -245,8 +245,30 @@ Deno.serve(async (req: Request) => {
         }, 202);
       }
 
+      // Mark both records as running before dispatch. The renderer may callback immediately;
+      // writing these states afterward could overwrite a fast completed/failed callback.
+      const dispatchStartedAt = new Date().toISOString();
+      const { error: preDispatchJobError } = await admin.from("creatoros_video_jobs").update({
+        status: "planning",
+        provider: "external-renderer",
+        updated_at: dispatchStartedAt
+      }).eq("id", job.id);
+      const preDispatchTaskError = await markTask(task.id, "running", {
+        ...taskRecord.output,
+        dispatching: true
+      });
+      if (preDispatchJobError || preDispatchTaskError) {
+        await admin.from("creatoros_video_jobs").update({
+          status: "failed",
+          error_message: "Could not mark renderer dispatch state",
+          updated_at: new Date().toISOString()
+        }).eq("id", job.id);
+        await markTask(task.id, "failed");
+        return json({ job_id: job.id, task_id: task.id, status: "failed", message: "Could not prepare renderer dispatch" }, 500);
+      }
+
       try {
-        const dispatch = await fetch(worker.replace(/\/$/, "") + "/jobs", {
+        const dispatch = await fetch(worker.replace(/\\/$/, "") + "/jobs", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -276,23 +298,19 @@ Deno.serve(async (req: Request) => {
 
         const dispatchResult = await dispatch.json().catch(() => ({}));
         const providerJobId = typeof dispatchResult.job_id === "string" ? dispatchResult.job_id : null;
-        const taskOutput = { ...taskRecord.output, provider_job_id: providerJobId };
-        const now = new Date().toISOString();
-
-        const { error: jobUpdateError } = await admin.from("creatoros_video_jobs").update({
-          status: "planning",
-          provider: "external-renderer",
-          provider_job_id: providerJobId,
-          updated_at: now
-        }).eq("id", job.id);
-        const taskUpdateError = await markTask(task.id, "running", taskOutput);
-        if (jobUpdateError || taskUpdateError) {
-          return json({
-            job_id: job.id,
-            task_id: task.id,
-            status: "planning",
-            warning: "Renderer accepted the job, but the status update needs reconciliation."
-          }, 202);
+        if (providerJobId) {
+          const { error: providerIdError } = await admin.from("creatoros_video_jobs").update({
+            provider_job_id: providerJobId,
+            updated_at: new Date().toISOString()
+          }).eq("id", job.id);
+          if (providerIdError) {
+            return json({
+              job_id: job.id,
+              task_id: task.id,
+              status: "planning",
+              warning: "Renderer accepted the job, but provider job ID could not be saved."
+            }, 202);
+          }
         }
 
         return json({ job_id: job.id, task_id: task.id, status: "planning" }, 202);
