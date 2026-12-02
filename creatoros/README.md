@@ -19,11 +19,14 @@ This directory is the boundary for CreatorOS work. Do not place CreatorOS runtim
 ## Audio QA
 
 - `audio-qa.js` validates FFprobe stream metadata and flags suspicious peak/RMS levels.
-- `audio-qa-runner.js` runs local FFprobe and FFmpeg using argument arrays and `shell: false`; FFmpeg's `astats` filter supplies measured peak and RMS. It rejects remote/relative/option-like input paths, applies process timeouts and output bounds, and never uploads or modifies the source audio.
-- Run `npm test` for deterministic tests. Runner tests inject fake processes; they do not claim a real FFmpeg binary or synthetic waveform smoke test.
+- `audio-qa-runner.js` runs local FFprobe and FFmpeg using argument arrays and `shell: false`; FFmpeg's `astats` filter supplies measured peak and RMS.
+- The runner requires an explicit `workspaceRoot` and an existing regular local input file beneath it. It resolves real paths and rejects symlink escapes, remote/relative/option-like input paths, and NUL characters before spawning. Executable paths must be absolute and explicitly configured.
+- It applies process timeouts and output bounds and never uploads or modifies the source audio. Tests inject fake processes and do not claim real FFmpeg waveform execution.
+
+Run `npm test` in this directory for deterministic tests.
 
 This does **not** install or invoke a real Whisper model in CI, decode user audio, or connect to the UI/video job lifecycle. Those remain separate unfinished runtime integrations.
 
 ## Verification boundary
 
-Unit tests verify parsing and process orchestration with fake processes. They do not prove real model inference, browser playback, deployed worker runtime, or end-to-end storage/callback behavior. Production actions and real provider calls remain blocked until separately authorized.
+Unit tests verify parsing, workspace confinement and process orchestration with fake processes. They do not prove real model inference, browser playback, deployed worker runtime, or end-to-end storage/callback behavior. Production actions and real provider calls remain blocked until separately authorized.
