@@ -78,3 +78,17 @@ test('rejects an unsafe executable path before spawn', t => {
   const f = fixture(t);
   assert.throws(() => runAudioMix({ ...f, ffmpegPath: '-ffmpeg' }), /absolute local executable/);
 });
+
+test('kills a process when stdout exceeds its capture limit', async t => {
+  const f = fixture(t);
+  const child = fakeChild();
+  const pending = runAudioMix({ ...f, spawnImpl: () => child });
+  child.stdout.emit('data', Buffer.alloc(256 * 1024 + 1, 65));
+  await assert.rejects(pending, /stdout exceeded limit/);
+  assert.equal(child.killedWith, 'SIGKILL');
+});
+
+test('rejects NUL in the configured executable path', t => {
+  const f = fixture(t);
+  assert.throws(() => runAudioMix({ ...f, ffmpegPath: '/usr/bin/ffmpeg' + String.fromCharCode(0) }), /absolute local executable/);
+});
