@@ -4,6 +4,7 @@ import {
   isUuid,
   normalizeCallbackStatus,
   normalizeIdeaId,
+  mergeRendererCallbackOutput,
   taskStatusForJob
 } from "../_shared/creatoros-video-jobs.mjs";
 
@@ -91,10 +92,22 @@ Deno.serve(async (req: Request) => {
       if (jobError) return json({ error: "Job update failed" }, 500);
       if (!updatedJob) return json({ error: "Video job not found" }, 404);
 
+      const { data: linkedTask, error: taskLookupError } = await admin
+        .from("creatoros_tasks")
+        .select("id,output")
+        .contains("output", { video_job_id: jobId })
+        .maybeSingle();
+      if (taskLookupError) return json({ error: "Task history lookup failed" }, 500);
+      if (!linkedTask) return json({ error: "Linked video task not found" }, 404);
+
       const { error: taskError } = await admin
         .from("creatoros_tasks")
-        .update({ status: taskStatusForJob(String(incomingStatus)), updated_at: now })
-        .contains("output", { video_job_id: jobId });
+        .update({
+          status: taskStatusForJob(String(incomingStatus)),
+          output: mergeRendererCallbackOutput(linkedTask.output, callbackBody),
+          updated_at: now
+        })
+        .eq("id", linkedTask.id);
       if (taskError) return json({ error: "Task history update failed" }, 500);
 
       return json({ ok: true, status: persistedStatus });
