@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 
 test("normalizes an optional idea id and rejects malformed or non-UUID values", async () => {
   const contract = await import("../../supabase/functions/_shared/creatoros-video-jobs.mjs");
@@ -79,4 +81,13 @@ test("renderer callback does not copy oversized metadata into task history", asy
   assert.equal(Object.hasOwn(output, "render_mode"), false);
   assert.equal(Object.hasOwn(output, "video_path"), false);
   assert.deepEqual(output.quality_report, {});
+});
+
+test("renderer dispatch status is persisted before network dispatch to prevent fast callback race", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../../supabase/functions/creatoros-video-jobs/index.ts"), "utf8");
+  const stateStart = source.indexOf("const dispatchStartedAt");
+  const planningStatus = source.indexOf('status: "planning"', stateStart);
+  const dispatch = source.indexOf("const dispatch = await fetch(worker.replace", stateStart);
+  assert.ok(stateStart >= 0 && planningStatus > stateStart && dispatch > planningStatus, "planning state must be written before renderer dispatch");
+  assert.doesNotMatch(source.slice(dispatch), /update\\(\\{\\s*status:\\s*"planning"/, "post-dispatch updates must not overwrite a callback's final state");
 });
