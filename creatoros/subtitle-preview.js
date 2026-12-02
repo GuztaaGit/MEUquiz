@@ -32,9 +32,10 @@ function renderSubtitlePreview(cues, currentTimeMs = 0) {
       '<span class="subtitle-cue-time">' + escapeHtml(String(cue.startMs)) + ' ms</span>' +
       '<span class="subtitle-cue-text">' + text + '</span></li>';
   }).join('');
+  const content = items || '<li class="subtitle-preview-empty" role="status">Nenhuma legenda adicionada ainda.</li>';
 
   return '<section class="creatoros-subtitle-preview" role="region" aria-label="Prévia das legendas">' +
-    '<ol class="subtitle-cue-list">' + items + '</ol></section>';
+    '<ol class="subtitle-cue-list">' + content + '</ol></section>';
 }
 
 module.exports = { escapeHtml, renderSubtitlePreview };
