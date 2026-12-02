@@ -10,15 +10,14 @@ This directory is the boundary for CreatorOS work. Do not place CreatorOS runtim
 - Human approval is required before any publish action.
 - Prefer MIT/Apache-2.0 dependencies; license/security review is required before adding media or motion libraries.
 
-## Local transcription adapter
+## Local transcription
 
-`transcription-adapter.js` converts transcript JSON already produced by a local Whisper or whisper.cpp installation into CreatorOS subtitle cues. It supports:
-- Whisper verbose JSON `segments` with numeric seconds, timestamp strings, and optional word-level timestamps.
-- whisper.cpp `transcription` segments with millisecond `offsets.from/to`.
-- Bounded input and segment counts, timestamp/text validation, parent-segment bounds for word timestamps, deterministic grouping, and overlap rejection.
+- `transcription-adapter.js` converts Whisper verbose JSON or whisper.cpp transcript JSON into subtitle cues. It supports segment and word timestamps, bounded input, timing/text validation, and deterministic grouping.
+- `transcription-runner.js` optionally launches an already-installed local whisper.cpp CLI. It uses `spawn` with `shell: false`, an explicit executable/model/audio path, a timeout, bounded stderr and output size, and temporary JSON cleanup. Model/audio/output files must stay under the configured local workspace; the executable must be an explicit absolute executable path.
+- The runner makes no network/provider calls and never downloads a model. Its tests use a fake executable and synthetic placeholder files.
 
-This adapter does **not** invoke or install Whisper, download audio, or make network/provider calls. Audio extraction, local model execution, and the user-facing transcription job remain separate unfinished integration work. Run `npm test` in this directory to exercise the deterministic fixtures.
+This does **not** install or invoke a real Whisper model in CI, decode user audio, or connect to the UI/video job lifecycle. Those remain separate unfinished runtime integrations. Run `npm test` in this directory for deterministic tests.
 
 ## Verification boundary
 
-Unit tests verify parsing and normalization only. They do not prove local model inference, audio decoding, browser playback, deployed worker runtime, or end-to-end storage/callback behavior. Production actions and real provider calls remain blocked until separately authorized.
+Unit tests verify parsing and process orchestration with a fake local executable. They do not prove real model inference, audio decoding, browser playback, deployed worker runtime, or end-to-end storage/callback behavior. Production actions and real provider calls remain blocked until separately authorized.
