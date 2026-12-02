@@ -16,8 +16,14 @@ This directory is the boundary for CreatorOS work. Do not place CreatorOS runtim
 - `transcription-runner.js` optionally launches an already-installed local whisper.cpp CLI. It uses `spawn` with `shell: false`, an explicit executable/model/audio path, a timeout, bounded stderr and output size, and temporary JSON cleanup. Model/audio/output files must stay under the configured local workspace; the executable must be an explicit absolute executable path.
 - The runner makes no network/provider calls and never downloads a model. Its tests use a fake executable and synthetic placeholder files.
 
-This does **not** install or invoke a real Whisper model in CI, decode user audio, or connect to the UI/video job lifecycle. Those remain separate unfinished runtime integrations. Run `npm test` in this directory for deterministic tests.
+## Audio QA
+
+- `audio-qa.js` validates FFprobe stream metadata and flags suspicious peak/RMS levels.
+- `audio-qa-runner.js` runs local FFprobe and FFmpeg using argument arrays and `shell: false`; FFmpeg's `astats` filter supplies measured peak and RMS. It rejects remote/relative/option-like input paths, applies process timeouts and output bounds, and never uploads or modifies the source audio.
+- Run `npm test` for deterministic tests. Runner tests inject fake processes; they do not claim a real FFmpeg binary or synthetic waveform smoke test.
+
+This does **not** install or invoke a real Whisper model in CI, decode user audio, or connect to the UI/video job lifecycle. Those remain separate unfinished runtime integrations.
 
 ## Verification boundary
 
-Unit tests verify parsing and process orchestration with a fake local executable. They do not prove real model inference, audio decoding, browser playback, deployed worker runtime, or end-to-end storage/callback behavior. Production actions and real provider calls remain blocked until separately authorized.
+Unit tests verify parsing and process orchestration with fake processes. They do not prove real model inference, browser playback, deployed worker runtime, or end-to-end storage/callback behavior. Production actions and real provider calls remain blocked until separately authorized.
