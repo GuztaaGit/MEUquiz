@@ -22,6 +22,13 @@ test('marks exactly the cue active at the requested preview time', () => {
   assert.match(html, /data-cue-index="1" aria-current="true"/);
 });
 
+test('renders an accessible empty state when there are no subtitle cues', () => {
+  const html = renderSubtitlePreview([], 0);
+  assert.match(html, /role="status"/);
+  assert.match(html, /Nenhuma legenda adicionada ainda\./);
+  assert.doesNotMatch(html, /aria-current="true"/);
+});
+
 test('rejects invalid time and invalid cues', () => {
   assert.throws(() => renderSubtitlePreview([], -1), /non-negative integer/);
   assert.throws(() => renderSubtitlePreview([{startMs:2,endMs:1,text:'bad'}]), /invalid timing/);
