@@ -35,6 +35,17 @@ test('accepts SRT-like timestamp strings and JSON text input', () => {
   assert.deepEqual(cues, [{ startMs: 2250, endMs: 3000, text: 'Timestamp text.' }]);
 });
 
+test('preserves segment order when transcript mixes word-level and segment-level timestamps', () => {
+  const cues = normalizeWhisperTranscript({
+    segments: [
+      { start: 0, end: 1, text: 'Hello.', words: [{ start: 0, end: 1, word: 'Hello.' }] },
+      { start: 1.5, end: 2.5, text: 'Fallback segment.' },
+      { start: 3, end: 4, text: 'Again.', words: [{ start: 3, end: 4, word: 'Again.' }] }
+    ]
+  });
+  assert.deepEqual(cues.map(c => c.text), ['Hello.', 'Fallback segment.', 'Again.']);
+});
+
 test('rejects malformed JSON, invalid timing, unsafe segment count and absent transcript', () => {
   assert.throws(() => normalizeWhisperTranscript('{bad'), /malformed/);
   assert.throws(() => normalizeWhisperTranscript({}), /no segments/);
@@ -42,10 +53,13 @@ test('rejects malformed JSON, invalid timing, unsafe segment count and absent tr
   assert.throws(() => normalizeWhisperTranscript({ segments: [{ start: 0, end: 1, text: 'a' }] }, { maxSegments: 0 }), /too many/);
 });
 
-test('rejects word timestamps outside their parent segment and overlapping cues', () => {
+test('rejects word timestamps outside their parent segment, word overflow and overlapping cues', () => {
   assert.throws(() => normalizeWhisperTranscript({
     segments: [{ start: 1, end: 2, text: 'word', words: [{ start: 0, end: 1.5, word: ' word' }] }]
   }), /invalid/);
+  assert.throws(() => normalizeWhisperTranscript({
+    segments: [{ start: 0, end: 1, text: 'two', words: [{ start: 0, end: 0.4, word: 'one' }, { start: 0.5, end: 1, word: 'two' }] }]
+  }, { maxWords: 1 }), /too many transcript words/);
   assert.throws(() => normalizeWhisperTranscript({
     segments: [
       { start: 0, end: 2, text: 'First.' },
