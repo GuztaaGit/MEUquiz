@@ -5,7 +5,9 @@ on:
       - "creatoros-renderer/**"
       - "creatoros/index.html"
       - "supabase/functions/creatoros-video-jobs/**"
+      - "supabase/functions/creatoros-agent/**"
       - "supabase/functions/_shared/creatoros-video-jobs.mjs"
+      - "supabase/functions/_shared/creatoros-evidence.mjs"
       - ".github/workflows/creatoros-renderer.yml"
   push:
     branches:
