@@ -14,12 +14,12 @@ const { normalizeWhisperTranscript } = require('./transcription-adapter');
 const MAX_TRANSCRIPT_BYTES = 20_000_000;
 const MAX_STDERR_BYTES = 16_000;
 
-async function resolveLocalFile(filePath, root, label, executable = false) {
+async function resolveLocalFile(filePath, root, label, executable = false, requireInsideRoot = true) {
   if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) {
     throw new Error(label + ' path must be absolute');
   }
   const realPath = await fs.realpath(filePath);
-  if (realPath !== root && !realPath.startsWith(root + path.sep)) {
+  if (requireInsideRoot && realPath !== root && !realPath.startsWith(root + path.sep)) {
     throw new Error(label + ' path is outside the allowed local workspace');
   }
   const stat = await fs.stat(realPath);
@@ -37,7 +37,9 @@ async function runWhisperCpp(options) {
   const root = await fs.realpath(allowedRoot);
   if (!(await fs.stat(root)).isDirectory()) throw new Error('allowedRoot must be a directory');
 
-  const binary = await resolveLocalFile(binaryPath, root, 'Whisper binary', true);
+  // The executable may be a locally installed system binary; model/audio/output
+  // remain confined to the explicit workspace and are never remote URLs.
+  const binary = await resolveLocalFile(binaryPath, root, 'Whisper binary', true, false);
   const model = await resolveLocalFile(modelPath, root, 'Whisper model');
   const audio = await resolveLocalFile(audioPath, root, 'audio input');
   if (typeof outputDir !== 'string' || !path.isAbsolute(outputDir)) throw new Error('outputDir must be absolute');
