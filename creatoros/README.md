@@ -10,21 +10,15 @@ This directory is the boundary for CreatorOS work. Do not place CreatorOS runtim
 - Human approval is required before any publish action.
 - Prefer MIT/Apache-2.0 dependencies; license/security review is required before adding media or motion libraries.
 
-## Integration snapshot — 2026-12-02
+## Local transcription adapter
 
-- Supabase \`creatoros-core\` (\`reqwmxfqxppughbqblly\`) reports \`ACTIVE_HEALTHY\` in \`sa-east-1\`.
-- Five deployed CreatorOS Edge Functions are ACTIVE with JWT verification enabled; this confirms deployment metadata only, not end-to-end behavior.
-- PR #42 contains Research & Writer citation validation and a synthetic FFmpeg renderer E2E. Its latest integration and renderer checks passed on \`39dd0162ac350824c436c74e87ba6fea5f841b19\`.
-- This follow-up branch layers the guard and evidence tests onto the PR #42 integration branch so the video pipeline and evidence helper can be reviewed together.
-- Vercel's GitHub bot reported a CreatorOS Preview as Ready: https://creatoros-git-creatoros-isolation-gu-15b5c6-guztaagits-projects.vercel.app. Vercel management API access remains inconsistent; this is a Preview, not production, and its live browser/runtime behavior has not been independently verified here.
+`transcription-adapter.js` converts transcript JSON already produced by a local Whisper or whisper.cpp installation into CreatorOS subtitle cues. It supports:
+- Whisper verbose JSON `segments` with numeric seconds, timestamp strings, and optional word-level timestamps.
+- whisper.cpp `transcription` segments with millisecond `offsets.from/to`.
+- Bounded input and segment counts, timestamp/text validation, parent-segment bounds for word timestamps, deterministic grouping, and overlap rejection.
 
-## Evidence helper
-
-- Citation URL normalization permits public HTTPS named domains only; rejects credentials, local/single-label hosts, IP literals, and unsafe schemes.
-- Deduplicates and bounds source count, titles, and excerpts; assigns stable citation IDs.
-- Brief factual basis and script beats refer to source IDs; draft remains \`draft_requires_human_review\`.
-- Idea evidence scoring counts only normalized evidence, so malformed source objects cannot inflate the score.
+This adapter does **not** invoke or install Whisper, download audio, or make network/provider calls. Audio extraction, local model execution, and the user-facing transcription job remain separate unfinished integration work. Run `npm test` in this directory to exercise the deterministic fixtures.
 
 ## Verification boundary
 
-\`npm test\` runs dependency-free unit and isolation tests. It does not prove real web retrieval, authenticated quota enforcement, Supabase runtime, video rendering on the deployed worker, or publishing. Real provider calls and production-side actions remain blocked until separately authorized.
+Unit tests verify parsing and normalization only. They do not prove local model inference, audio decoding, browser playback, deployed worker runtime, or end-to-end storage/callback behavior. Production actions and real provider calls remain blocked until separately authorized.
