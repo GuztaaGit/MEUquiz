@@ -21,7 +21,7 @@ function fakeSpawnFactory() {
         }));
         child.emit('close', 0);
       } else {
-        child.stderr.emit('data', 'Overall\nPeak level: -3.2 dB\nRMS level: -18.4 dB\n');
+        child.stderr.emit('data', 'Parsed_astats_0\nPeak level dB: -3.2\nRMS level dB: -18.4\n');
         child.emit('close', 0);
       }
     });
@@ -30,9 +30,12 @@ function fakeSpawnFactory() {
   return { spawnImpl, calls };
 }
 
-test('parses FFmpeg astats peak and RMS values', () => {
-  assert.deepEqual(parseAstats('Overall\nPeak level: -1.25 dB\nRMS level: -20.5 dB'), {
+test('parses realistic FFmpeg astats peak and RMS summary', () => {
+  assert.deepEqual(parseAstats('Parsed_astats_0\nPeak level dB: -1.25\nRMS level dB: -20.5'), {
     peakDbfs: -1.25, rmsDbfs: -20.5
+  });
+  assert.deepEqual(parseAstats('Overall\nPeak level: -2.0\nRMS level: -19.0'), {
+    peakDbfs: -2, rmsDbfs: -19
   });
   assert.deepEqual(parseAstats('no astats'), { peakDbfs: null, rmsDbfs: null });
 });
