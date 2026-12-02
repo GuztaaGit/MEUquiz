@@ -117,8 +117,8 @@ test("renders and stores a synthetic storyboard without paid provider calls", { 
       })
     });
 
-    assert.equal(response.status, 202, await response.text());
     const accepted = await response.json();
+    assert.equal(response.status, 202, JSON.stringify(accepted));
     assert.equal(accepted.job_id, jobId);
     assert.equal(accepted.accepted, true);
 
