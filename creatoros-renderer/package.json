@@ -1,1 +1,12 @@
-{"name":"creatoros-video-renderer","version":"0.1.0","private":true,"scripts":{"start":"node server.js"},"dependencies":{"express":"4.21.2"}}
+{
+  "name": "creatoros-video-renderer",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "4.21.2"
+  }
+}

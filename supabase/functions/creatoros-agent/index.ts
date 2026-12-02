@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { mergeEvidence, normalizeHttpsUrl } from "../_shared/creatoros-evidence.mjs";
 
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -108,11 +109,11 @@ function outputText(response: any): string {
 function citations(response: any) {
   const found = new Map<string, {title:string,url:string}>();
   for (const item of response.output ?? []) for (const part of item.content ?? []) for (const annotation of part.annotations ?? []) {
-    if (annotation.type === "url_citation" && annotation.url) found.set(annotation.url, { title: annotation.title || annotation.url, url: annotation.url });
+    const url = annotation.type === "url_citation" ? normalizeHttpsUrl(annotation.url) : null;
+    if (url) found.set(url, { title: annotation.title || url, url });
   }
   return [...found.values()];
 }
-
 function validateResult(result: any) {
   if (!result || typeof result !== "object" || Array.isArray(result)) throw new Error("Resposta inválida do agente.");
   if (!Array.isArray(result.ideas) || result.ideas.length !== 5) throw new Error("O agente não retornou exatamente 5 ideias.");
@@ -219,6 +220,7 @@ Deno.serve(async (req: Request) => {
     const response = await api.json();
     const parsed = validateResult(JSON.parse(outputText(response)));
     const sourceCitations = citations(response);
+    mergeEvidence(parsed, sourceCitations);
     const stored = { result: parsed, citations: sourceCitations, model: MODEL, usage: response.usage ?? null, response_id: response.id ?? null };
     await admin.from("creatoros_tasks").update({ status: "completed", output: stored, updated_at: new Date().toISOString() }).eq("id", task.data.id);
     if (runId) await admin.from("creatoros_agent_runs").update({ status: "completed", details: stored }).eq("id", runId);
