@@ -28,3 +28,15 @@ test('workspace does not declare external runtime dependencies', () => {
   assert.equal(pkg.dependencies, undefined);
   assert.equal(pkg.devDependencies, undefined);
 });
+
+
+test('mobile navigation exposes the video and social workspace and can scroll across tabs', () => {
+  const html = read('index.html');
+  for (const view of ['home', 'ideas', 'pipeline', 'agents', 'calendar', 'video', 'social']) {
+    const matches = html.match(new RegExp('data-view="' + view + '"', 'g')) || [];
+    assert.ok(matches.length >= 2, 'View must be available in desktop and mobile navigation: ' + view);
+  }
+  assert.match(html, /overflow-x:auto;overflow-y:hidden/);
+  assert.match(html, /scroll-snap-type:x proximity/);
+  assert.match(html, /n\.onkeydown=e=>\{if\(e\.key==="Enter"\|\|e\.key===" "\)/);
+});
