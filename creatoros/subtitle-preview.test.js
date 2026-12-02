@@ -47,3 +47,13 @@ test('empty SRT imports into the accessible empty preview state', () => {
   assert.match(html, /Nenhuma legenda adicionada ainda\./);
   assert.doesNotMatch(html, /class="subtitle-cue is-active"/);
 });
+
+test('BOM, whitespace and CRLF-only SRT files normalize to an empty preview', () => {
+  for (const source of ['\uFEFF', ' \t\r\n\r\n ', '\uFEFF\r\n\r\n']) {
+    const cues = parseSrt(source);
+    assert.deepEqual(cues, []);
+    const html = renderSubtitlePreview(cues, 0);
+    assert.match(html, /role="status"/);
+    assert.doesNotMatch(html, /aria-current="true"/);
+  }
+});
