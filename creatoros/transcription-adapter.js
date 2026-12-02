@@ -9,6 +9,7 @@ const { groupTimedWords, validateCues } = require('./subtitle-sync');
 
 const MAX_INPUT_CHARS = 20_000_000;
 const MAX_SEGMENTS = 200_000;
+const MAX_WORDS = 200_000;
 const MAX_TEXT = 2_000;
 
 function parseTime(value, label) {
@@ -49,13 +50,17 @@ function normalizeWhisperTranscript(input, options = {}) {
     Array.isArray(payload.transcription) ? payload.transcription : null;
   if (!segments) throw new Error('transcript has no segments');
   const maxSegments = options.maxSegments ?? MAX_SEGMENTS;
+  const maxWords = options.maxWords ?? MAX_WORDS;
   if (!Number.isInteger(maxSegments) || maxSegments < 0 || maxSegments > MAX_SEGMENTS) {
     throw new Error('maxSegments option is invalid');
   }
+  if (!Number.isInteger(maxWords) || maxWords < 0 || maxWords > MAX_WORDS) {
+    throw new Error('maxWords option is invalid');
+  }
   if (segments.length > maxSegments) throw new Error('too many transcript segments');
 
-  const timedWords = [];
-  const segmentCues = [];
+  const cues = [];
+  let wordCount = 0;
   for (let i = 0; i < segments.length; i++) {
     const segment = segments[i];
     if (!segment || typeof segment.text !== 'string' || !segment.text.trim() || segment.text.length > MAX_TEXT) {
@@ -66,25 +71,26 @@ function normalizeWhisperTranscript(input, options = {}) {
       throw new Error('segment ' + (i + 1) + ' has invalid timing');
     }
     if (Array.isArray(segment.words) && segment.words.length) {
-      for (let j = 0; j < segment.words.length; j++) {
-        const word = segment.words[j];
+      wordCount += segment.words.length;
+      if (wordCount > maxWords) throw new Error('too many transcript words');
+      const words = segment.words.map((word, j) => {
         const wordStart = parseTime(word && word.start, 'word start');
         const wordEnd = parseTime(word && word.end, 'word end');
         const text = word && (typeof word.word === 'string' ? word.word : word.text);
         if (typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT ||
             wordStart < start - 0.25 || wordEnd > end + 0.25 || wordEnd <= wordStart) {
-          throw new Error('word in segment ' + (i + 1) + ' is invalid');
+          throw new Error('word ' + (j + 1) + ' in segment ' + (i + 1) + ' is invalid');
         }
-        timedWords.push({ text: text.trim(), start: wordStart, end: wordEnd });
-      }
+        return { text: text.trim(), start: wordStart, end: wordEnd };
+      });
+      cues.push(...groupTimedWords(words, options));
     } else {
-      segmentCues.push({ startMs: Math.round(start * 1000), endMs: Math.round(end * 1000), text: segment.text.trim() });
+      cues.push({ startMs: Math.round(start * 1000), endMs: Math.round(end * 1000), text: segment.text.trim() });
     }
   }
 
-  const cues = timedWords.length ? groupTimedWords(timedWords, options) : segmentCues;
-  // Keep output deterministic and reject overlaps/order errors rather than silently
-  // reordering transcript content and hiding a faulty timestamp source.
+  // Preserve transcript segment order; reject bad ordering/overlap instead of
+  // silently sorting and concealing a faulty timestamp source.
   const validation = validateCues(cues, { noOverlap: options.noOverlap !== false });
   if (!validation.valid) throw new Error(validation.errors.join('; '));
   return cues;
