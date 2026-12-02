@@ -63,3 +63,30 @@ test('rejects malformed ffprobe JSON and nonzero process exit', async t => {
   const failedSpawn = () => { const child = new EventEmitter(); child.stdout = new EventEmitter(); child.stderr = new EventEmitter(); child.kill = () => {}; queueMicrotask(() => child.emit('close', 7)); return child; };
   await assert.rejects(runLocalAudioQa({ workspaceRoot: f.workspaceRoot, inputPath: f.inputPath, ffprobePath: '/usr/bin/ffprobe', ffmpegPath: '/usr/bin/ffmpeg', spawnImpl: failedSpawn }), /exited with code 7/);
 });
+
+test('captureProcess enforces stdout and stderr bounds', async () => {
+  const oversizedStdout = () => {
+    const child = new EventEmitter(); child.stdout = new EventEmitter(); child.stderr = new EventEmitter(); child.kill = () => {};
+    queueMicrotask(() => { child.stdout.emit('data', '1234'); child.emit('close', 0); });
+    return child;
+  };
+  await assert.rejects(require('./audio-qa-runner').captureProcess('/usr/bin/ffprobe', [], { spawnImpl: oversizedStdout, maxBytes: 3 }), /stdout exceeded limit/);
+
+  const oversizedStderr = () => {
+    const child = new EventEmitter(); child.stdout = new EventEmitter(); child.stderr = new EventEmitter(); child.kill = () => {};
+    queueMicrotask(() => { child.stderr.emit('data', Buffer.alloc(256 * 1024 + 1)); child.emit('close', 0); });
+    return child;
+  };
+  await assert.rejects(require('./audio-qa-runner').captureProcess('/usr/bin/ffmpeg', [], { spawnImpl: oversizedStderr }), /stderr exceeded limit/);
+});
+
+test('captureProcess kills a child when its timeout expires', async () => {
+  let killed = false;
+  const neverFinishes = () => {
+    const child = new EventEmitter(); child.stdout = new EventEmitter(); child.stderr = new EventEmitter();
+    child.kill = signal => { killed = signal === 'SIGKILL'; };
+    return child;
+  };
+  await assert.rejects(require('./audio-qa-runner').captureProcess('/usr/bin/ffprobe', [], { spawnImpl: neverFinishes, timeoutMs: 15 }), /timed out/);
+  assert.equal(killed, true);
+});
