@@ -50,7 +50,7 @@ function buildEvidenceBrief(topic, idea, rawSources) {
   if (!idea || typeof idea.title !== "string" || !idea.title.trim()) throw new TypeError("idea.title is required");
   const sources = normalizeEvidence(rawSources);
   if (sources.length === 0) throw new Error("At least one valid HTTPS source with an excerpt is required");
-  return {
+  const brief = {
     topic: topic.trim(),
     idea: { title: idea.title.trim(), hook: String(idea.hook || "").trim(), angle: String(idea.angle || "").trim() },
     editorialBrief: {
@@ -70,6 +70,9 @@ function buildEvidenceBrief(topic, idea, rawSources) {
     score: scoreIdea(idea, sources),
     status: "draft_requires_human_review"
   };
+  const integrity = validateCitationIntegrity(brief);
+  if (!integrity.valid) throw new Error("Generated brief failed citation integrity: " + integrity.errors.join("; "));
+  return brief;
 }
 
 function validateCitationIntegrity(brief) {
