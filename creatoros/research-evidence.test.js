@@ -83,6 +83,10 @@ test('citation integrity validator accepts a generated brief and rejects broken 
   const mismatched = structuredClone(brief);
   mismatched.editorialBrief.factualBasis = [];
   assert.ok(validateCitationIntegrity(mismatched).errors.includes('editorial factual basis is missing'));
+
+  const tampered = structuredClone(brief);
+  tampered.editorialBrief.factualBasis[0].excerpt = 'An unrelated claim not present in the source.';
+  assert.ok(validateCitationIntegrity(tampered).errors.includes('factual basis content does not match its cited source'));
 });
 
 test('citation integrity validator rejects duplicate IDs and non-review status', () => {
