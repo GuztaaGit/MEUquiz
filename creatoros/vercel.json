@@ -1,0 +1,14 @@
+{
+  "builds": [
+    { "src": "index.html", "use": "@vercel/static" },
+    { "src": "manifest.json", "use": "@vercel/static" }
+  ],
+  "trailingSlash": true,
+  "redirects": [
+    { "source": "/", "destination": "/creatoros/", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/creatoros/", "destination": "/index.html" },
+    { "source": "/creatoros/manifest.json", "destination": "/manifest.json" }
+  ]
+}

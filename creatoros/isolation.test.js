@@ -24,6 +24,23 @@ test('workspace policy explicitly forbids unsafe production-side actions', () =>
   ]) assert.ok(policy.includes(phrase), `Missing safety contract: ${phrase}`);
 });
 
+test('CreatorOS deployment serves its entry point and manifest under its own prefix', () => {
+  const config = JSON.parse(read('vercel.json'));
+  const manifest = JSON.parse(read('manifest.json'));
+  const html = read('index.html');
+
+  assert.deepEqual(config.builds, [
+    { src: 'index.html', use: '@vercel/static' },
+    { src: 'manifest.json', use: '@vercel/static' },
+  ]);
+  assert.equal(config.trailingSlash, true);
+  assert.ok(config.redirects.some(({ source, destination }) => source === '/' && destination === '/creatoros/'));
+  assert.ok(config.rewrites.some(({ source, destination }) => source === '/creatoros/' && destination === '/index.html'));
+  assert.ok(config.rewrites.some(({ source, destination }) => source === '/creatoros/manifest.json' && destination === '/manifest.json'));
+  assert.equal(manifest.start_url, '/creatoros/');
+  assert.ok(html.includes('href="/creatoros/manifest.json"'));
+});
+
 test('workspace does not declare external runtime dependencies', () => {
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.dependencies, undefined);
