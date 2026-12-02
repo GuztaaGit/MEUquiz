@@ -1,0 +1,136 @@
+/**
+ * Deterministic subtitle timing utilities for CreatorOS.
+ * Pure local helpers: no network, model, storage, or provider calls.
+ */
+'use strict';
+
+const MAX_CUES = 10000;
+const MAX_TEXT_LENGTH = 2000;
+
+function toMilliseconds(value) {
+  const match = /^(\d{2,}):(\d{2}):(\d{2})[,.](\d{1,3})$/.exec(String(value).trim());
+  if (!match) throw new Error('invalid subtitle timestamp');
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  const seconds = Number(match[3]);
+  const millis = Number(match[4].padEnd(3, '0'));
+  if (minutes > 59 || seconds > 59) throw new Error('timestamp component out of range');
+  return (((hours * 60 + minutes) * 60 + seconds) * 1000) + millis;
+}
+
+function formatTimestamp(ms) {
+  if (!Number.isFinite(ms) || !Number.isInteger(ms) || ms < 0) throw new Error('timestamp must be a non-negative integer');
+  const hours = Math.floor(ms / 3600000);
+  const minutes = Math.floor((ms % 3600000) / 60000);
+  const seconds = Math.floor((ms % 60000) / 1000);
+  const millis = ms % 1000;
+  return [String(hours).padStart(2, '0'), String(minutes).padStart(2, '0'), String(seconds).padStart(2, '0')].join(':') + ',' + String(millis).padStart(3, '0');
+}
+
+function validateCues(cues, options = {}) {
+  const errors = [];
+  if (!Array.isArray(cues)) return { valid: false, errors: ['cues must be an array'] };
+  if (cues.length > (options.maxCues || MAX_CUES)) errors.push('too many subtitle cues');
+  let previousStart = -1;
+  let previousEnd = -1;
+  for (let i = 0; i < cues.length; i++) {
+    const cue = cues[i];
+    if (!cue || !Number.isInteger(cue.startMs) || !Number.isInteger(cue.endMs) ||
+        cue.startMs < 0 || cue.endMs <= cue.startMs) {
+      errors.push(`cue ${i + 1} has invalid timing`);
+      continue;
+    }
+    if (cue.startMs < previousStart) errors.push(`cue ${i + 1} is out of order`);
+    if (options.noOverlap && cue.startMs < previousEnd) errors.push(`cue ${i + 1} overlaps the previous cue`);
+    if (typeof cue.text !== 'string' || !cue.text.trim() || cue.text.length > MAX_TEXT_LENGTH) {
+      errors.push(`cue ${i + 1} has invalid text`);
+    }
+    previousStart = cue.startMs;
+    previousEnd = cue.endMs;
+  }
+  return { valid: errors.length === 0, errors };
+}
+
+function parseSrt(input, options = {}) {
+  if (typeof input !== 'string' || input.length > 20_000_000) throw new Error('SRT input is invalid or too large');
+  const blocks = input.replace(/^\uFEFF/, '').trim().split(/\r?\n\s*\r?\n/).filter(Boolean);
+  if (blocks.length > (options.maxCues || MAX_CUES)) throw new Error('too many subtitle cues');
+  const cues = blocks.map((block, index) => {
+    const lines = block.split(/\r?\n/);
+    let timingIndex = lines.findIndex(line => line.includes('-->'));
+    if (timingIndex < 0) throw new Error(`cue ${index + 1} is missing timing`);
+    const timing = /^\s*(\d{2,}:\d{2}:\d{2}[,.]\d{1,3})\s*-->\s*(\d{2,}:\d{2}:\d{2}[,.]\d{1,3})(?:\s+.*)?$/.exec(lines[timingIndex]);
+    if (!timing) throw new Error(`cue ${index + 1} has malformed timing`);
+    return {
+      index: index + 1,
+      startMs: toMilliseconds(timing[1]),
+      endMs: toMilliseconds(timing[2]),
+      text: lines.slice(timingIndex + 1).join('\n').trim()
+    };
+  });
+  const validation = validateCues(cues, options);
+  if (!validation.valid) throw new Error(validation.errors.join('; '));
+  return cues;
+}
+
+function serializeSrt(cues, options = {}) {
+  const validation = validateCues(cues, options);
+  if (!validation.valid) throw new Error(validation.errors.join('; '));
+  return cues.map((cue, index) => `${index + 1}\n${formatTimestamp(cue.startMs)} --> ${formatTimestamp(cue.endMs)}\n${cue.text.trim()}`).join('\n\n') + (cues.length ? '\n' : '');
+}
+
+function shiftCues(cues, offsetMs, options = {}) {
+  if (!Number.isInteger(offsetMs)) throw new Error('offset must be an integer number of milliseconds');
+  const validation = validateCues(cues);
+  if (!validation.valid) throw new Error(validation.errors.join('; '));
+  const shifted = cues.map(cue => {
+    const durationMs = cue.endMs - cue.startMs;
+    const startMs = Math.max(0, cue.startMs + offsetMs);
+    // If the shift would move a cue before zero, clamp its start but retain
+    // its full original duration rather than silently truncating the caption.
+    const endMs = startMs + durationMs;
+    return { ...cue, startMs, endMs };
+  });
+  const after = validateCues(shifted, options);
+  if (!after.valid) throw new Error(after.errors.join('; '));
+  return shifted;
+}
+
+function groupTimedWords(words, options = {}) {
+  if (!Array.isArray(words) || words.length > 200000) throw new Error('word segments are invalid or too large');
+  const maxChars = options.maxChars || 42;
+  const maxDurationMs = options.maxDurationMs || 5000;
+  const gapMs = options.maxGapMs ?? 900;
+  if (![maxChars, maxDurationMs, gapMs].every(Number.isInteger) || maxChars < 8 || maxDurationMs < 500 || gapMs < 0) {
+    throw new Error('subtitle grouping options are invalid');
+  }
+  const normalized = words.map((word, index) => {
+    if (!word || typeof word.text !== 'string' || !word.text.trim() ||
+        !Number.isFinite(word.start) || !Number.isFinite(word.end) || word.start < 0 || word.end <= word.start) {
+      throw new Error(`word segment ${index + 1} is invalid`);
+    }
+    return { text: word.text.trim(), startMs: Math.round(word.start * 1000), endMs: Math.round(word.end * 1000) };
+  });
+  const cues = [];
+  let current = null;
+  for (const word of normalized) {
+    const nextText = current ? `${current.text} ${word.text}` : word.text;
+    const split = current && (nextText.length > maxChars || word.endMs - current.startMs > maxDurationMs ||
+      word.startMs - current.endMs > gapMs);
+    if (split) {
+      cues.push(current);
+      current = null;
+    }
+    if (!current) current = { startMs: word.startMs, endMs: word.endMs, text: word.text };
+    else {
+      current.text = `${current.text} ${word.text}`;
+      current.endMs = Math.max(current.endMs, word.endMs);
+    }
+  }
+  if (current) cues.push(current);
+  const validation = validateCues(cues);
+  if (!validation.valid) throw new Error(validation.errors.join('; '));
+  return cues;
+}
+
+module.exports = { toMilliseconds, formatTimestamp, validateCues, parseSrt, serializeSrt, shiftCues, groupTimedWords };
