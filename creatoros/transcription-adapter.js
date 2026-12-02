@@ -48,7 +48,11 @@ function normalizeWhisperTranscript(input, options = {}) {
   const segments = Array.isArray(payload.segments) ? payload.segments :
     Array.isArray(payload.transcription) ? payload.transcription : null;
   if (!segments) throw new Error('transcript has no segments');
-  if (segments.length > (options.maxSegments || MAX_SEGMENTS)) throw new Error('too many transcript segments');
+  const maxSegments = options.maxSegments ?? MAX_SEGMENTS;
+  if (!Number.isInteger(maxSegments) || maxSegments < 0 || maxSegments > MAX_SEGMENTS) {
+    throw new Error('maxSegments option is invalid');
+  }
+  if (segments.length > maxSegments) throw new Error('too many transcript segments');
 
   const timedWords = [];
   const segmentCues = [];
@@ -78,10 +82,7 @@ function normalizeWhisperTranscript(input, options = {}) {
     }
   }
 
-  let cues = [];
-  if (timedWords.length) cues = groupTimedWords(timedWords, options);
-  else cues = segmentCues;
-
+  const cues = timedWords.length ? groupTimedWords(timedWords, options) : segmentCues;
   // Keep output deterministic and reject overlaps/order errors rather than silently
   // reordering transcript content and hiding a faulty timestamp source.
   const validation = validateCues(cues, { noOverlap: options.noOverlap !== false });
