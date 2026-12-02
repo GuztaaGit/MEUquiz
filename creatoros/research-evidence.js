@@ -72,4 +72,54 @@ function buildEvidenceBrief(topic, idea, rawSources) {
   };
 }
 
-module.exports = { safeHttpUrl, normalizeEvidence, scoreIdea, buildEvidenceBrief };
+function validateCitationIntegrity(brief) {
+  const errors = [];
+  const evidence = Array.isArray(brief?.evidence) ? brief.evidence : [];
+  const ids = new Set();
+
+  for (const source of evidence) {
+    if (!source || typeof source.id !== "string" || !/^S[1-8]$/.test(source.id)) {
+      errors.push("evidence contains an invalid citation ID");
+      continue;
+    }
+    if (ids.has(source.id)) errors.push("evidence contains duplicate citation IDs");
+    ids.add(source.id);
+    if (safeHttpUrl(source.url) !== source.url) errors.push("evidence contains an unsafe or non-normalized URL");
+    if (typeof source.title !== "string" || !source.title.trim() ||
+        typeof source.excerpt !== "string" || !source.excerpt.trim()) {
+      errors.push("evidence source is missing a title or excerpt");
+    }
+  }
+
+  const factualBasis = brief?.editorialBrief?.factualBasis;
+  if (!Array.isArray(factualBasis) || factualBasis.length === 0) {
+    errors.push("editorial factual basis is missing");
+  } else {
+    const basisIds = new Set();
+    for (const item of factualBasis) {
+      if (!item || !ids.has(item.citation)) errors.push("factual basis references an unknown citation");
+      else basisIds.add(item.citation);
+    }
+    if (basisIds.size !== ids.size) errors.push("factual basis does not cover every evidence source");
+  }
+
+  const beats = Array.isArray(brief?.scriptBeats) ? brief.scriptBeats : [];
+  if (beats.length === 0) errors.push("script beats are missing");
+  for (const beat of beats) {
+    const citations = Array.isArray(beat?.citations) ? beat.citations : [];
+    for (const citation of citations) {
+      if (!ids.has(citation)) errors.push("script beat references an unknown citation");
+    }
+    if (["Context", "Evidence", "Implication"].includes(beat?.purpose) &&
+        !citations.some(citation => ids.has(citation))) {
+      errors.push("factual script beat is missing a valid citation");
+    }
+  }
+
+  if (brief?.status !== "draft_requires_human_review") {
+    errors.push("brief must remain in human review");
+  }
+  return { valid: errors.length === 0, errors };
+}
+
+module.exports = { safeHttpUrl, normalizeEvidence, scoreIdea, buildEvidenceBrief, validateCitationIntegrity };
