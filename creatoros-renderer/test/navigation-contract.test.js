@@ -23,3 +23,8 @@ test("saved research ideas become the current idea linked to the next production
   assert.ok(saveBody.indexOf("currentIdeaId=data.id") < saveBody.indexOf("creatoros_assets"), "idea id must be set immediately after the idea insert");
   assert.match(html, /idea_id:currentIdeaId/);
 });
+
+test("excluded Ghost Editor talking-head workflow is not offered in CreatorOS", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../../creatoros/index.html"), "utf8");
+  assert.doesNotMatch(html, /Ghost Editor|ghost-editor/i);
+});
