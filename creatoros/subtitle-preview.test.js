@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { renderSubtitlePreview, escapeHtml } = require('./subtitle-preview');
+const { parseSrt } = require('./subtitle-sync');
 
 test('escapes subtitle markup and preserves line breaks as safe br elements', () => {
   const html = renderSubtitlePreview([
@@ -36,4 +37,23 @@ test('rejects invalid time and invalid cues', () => {
 
 test('HTML escaper handles all special characters', () => {
   assert.equal(escapeHtml('&<>"\''), '&amp;&lt;&gt;&quot;&#39;');
+});
+
+test('empty SRT imports into the accessible empty preview state', () => {
+  const cues = parseSrt('');
+  assert.deepEqual(cues, []);
+  const html = renderSubtitlePreview(cues, 0);
+  assert.match(html, /role="status"/);
+  assert.match(html, /Nenhuma legenda adicionada ainda\./);
+  assert.doesNotMatch(html, /class="subtitle-cue is-active"/);
+});
+
+test('BOM, whitespace and CRLF-only SRT files normalize to an empty preview', () => {
+  for (const source of ['\uFEFF', ' \t\r\n\r\n ', '\uFEFF\r\n\r\n']) {
+    const cues = parseSrt(source);
+    assert.deepEqual(cues, []);
+    const html = renderSubtitlePreview(cues, 0);
+    assert.match(html, /role="status"/);
+    assert.doesNotMatch(html, /aria-current="true"/);
+  }
 });
