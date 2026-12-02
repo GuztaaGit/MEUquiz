@@ -46,3 +46,10 @@ test('rejects input outside workspace before producing a command', t => {
   t.after(() => fs.rmSync(outside, { force: true }));
   assert.throws(() => buildAudioMixArgs({ workspaceRoot: f.root, inputPath: outside, outputPath: f.outputPath }), /inside workspaceRoot/);
 });
+
+test('rejects dangling output symlinks inside the workspace', t => {
+  const f = fixture(t);
+  const target = path.join(os.tmpdir(), 'creatoros-audio-mix-dangling-target.m4a');
+  fs.symlinkSync(target, f.outputPath);
+  assert.throws(() => buildAudioMixArgs({ workspaceRoot: f.root, inputPath: f.inputPath, outputPath: f.outputPath }), /already exists/);
+});

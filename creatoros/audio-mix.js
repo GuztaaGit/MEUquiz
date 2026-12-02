@@ -20,7 +20,7 @@ function localOutputPath(workspaceRoot, outputPath) {
   if (!relative || relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
     throw new Error('outputPath must be inside workspaceRoot');
   }
-  if (fs.existsSync(outputPath)) throw new Error('outputPath already exists; refusing to overwrite');
+  try { fs.lstatSync(outputPath); throw new Error('outputPath already exists; refusing to overwrite'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
   return resolved;
 }
 function buildAudioMixArgs(options = {}) {
