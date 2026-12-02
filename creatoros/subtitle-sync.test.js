@@ -33,7 +33,7 @@ test('parser and validator reject malformed, reversed, unordered and overlapping
 test('time shifting preserves cue duration and clamps start to zero', () => {
   const original = [{ startMs: 100, endMs: 800, text: 'Hello' }];
   const shifted = shiftCues(original, -500);
-  assert.deepEqual(shifted.map(({startMs,endMs})=>({startMs,endMs})), [{startMs:0,endMs:300}]);
+  assert.deepEqual(shifted.map(({startMs,endMs})=>({startMs,endMs})), [{startMs:0,endMs:700}]);
   assert.equal(original[0].startMs, 100);
   assert.throws(() => shiftCues(original, 12.5), /integer/);
 });
