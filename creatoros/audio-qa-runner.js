@@ -24,6 +24,7 @@ function captureProcess(executable, args, options = {}) {
     let stdout = '';
     let stderr = '';
     let settled = false;
+    let timer;
     const finish = (error, result) => {
       if (settled) return;
       settled = true;
@@ -31,7 +32,7 @@ function captureProcess(executable, args, options = {}) {
       if (error) reject(error);
       else resolve(result);
     };
-    const timer = setTimeout(() => {
+    timer = setTimeout(() => {
       try { child && child.kill('SIGKILL'); } catch {}
       finish(new Error('audio QA process timed out'));
     }, timeoutMs);
@@ -64,8 +65,10 @@ function captureProcess(executable, args, options = {}) {
 }
 
 function parseAstats(stderr) {
-  const peak = stderr.match(/Overall\\s+Peak level:\\s*(-?(?:\\d+(?:\\.\\d*)?|\\.\\d+))/i);
-  const rms = stderr.match(/Overall\\s+RMS level:\\s*(-?(?:\\d+(?:\\.\\d*)?|\\.\\d+))/i);
+  // FFmpeg astats reports "Peak level dB:" and "RMS level dB:" in its summary.
+  // Accept the optional "Overall" prefix used by some builds/log formatters.
+  const peak = stderr.match(/(?:Overall\s+)?Peak level(?:\s+dB)?\s*:\s*(-?(?:\d+(?:\.\d*)?|\.\d+))/i);
+  const rms = stderr.match(/(?:Overall\s+)?RMS level(?:\s+dB)?\s*:\s*(-?(?:\d+(?:\.\d*)?|\.\d+))/i);
   const parse = match => match ? Number(match[1]) : null;
   return { peakDbfs: parse(peak), rmsDbfs: parse(rms) };
 }
