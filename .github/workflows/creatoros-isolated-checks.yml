@@ -30,5 +30,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run dependency-free tests
+      - name: Install FFmpeg for synthetic media integration tests
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Run dependency-free and local media tests
         run: npm test
