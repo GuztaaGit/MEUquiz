@@ -45,3 +45,38 @@ test("persists the video job to the owning idea through creatoros_tasks without 
   assert.equal(record.output.video_job_id, "job-uuid");
   assert.deepEqual(record.output.platform_targets, ["instagram", "tiktok"]);
 });
+
+test("renderer callback merges bounded QA metadata into task history without losing prior output", async () => {
+  const contract = await import("../../supabase/functions/_shared/creatoros-video-jobs.mjs");
+  const output = contract.mergeRendererCallbackOutput(
+    { video_job_id: "job-uuid", workflow: "standard", duration_seconds: 45 },
+    {
+      render_mode: "storyboard_only",
+      video_path: "user/job/storyboard-preview.mp4",
+      preview_url: "https://storage.example/signed-preview",
+      quality_report: {
+        width: 1080, height: 1920, fps: "30/1", duration: 45,
+        video_codec: "h264", audio_codec: "aac", qa: "passed",
+        ignored_field: "must not persist"
+      }
+    }
+  );
+  assert.equal(output.video_job_id, "job-uuid");
+  assert.equal(output.workflow, "standard");
+  assert.equal(output.render_mode, "storyboard_only");
+  assert.equal(output.quality_report.width, 1080);
+  assert.equal(output.quality_report.qa, "passed");
+  assert.equal(Object.hasOwn(output.quality_report, "ignored_field"), false);
+});
+
+test("renderer callback does not copy oversized metadata into task history", async () => {
+  const contract = await import("../../supabase/functions/_shared/creatoros-video-jobs.mjs");
+  const output = contract.mergeRendererCallbackOutput({}, {
+    render_mode: "x".repeat(100),
+    video_path: "x".repeat(2000),
+    quality_report: { visuals: "x".repeat(200) }
+  });
+  assert.equal(Object.hasOwn(output, "render_mode"), false);
+  assert.equal(Object.hasOwn(output, "video_path"), false);
+  assert.deepEqual(output.quality_report, {});
+});
