@@ -1,0 +1,7 @@
+{
+  "name": "creatoros-isolated-guard",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Dependency-free evidence and isolation checks for CreatorOS Studio",
+  "scripts": { "test": "node --test" }
+}
