@@ -8,7 +8,7 @@ const MAX_STDOUT_BYTES = 256 * 1024;
 const MAX_STDERR_BYTES = 512 * 1024;
 
 function resolveFfmpegExecutable(value) {
-  if (typeof value !== 'string' || !path.isAbsolute(value) || value.includes('\\0') || value.startsWith('-') || /^[a-z][a-z0-9+.-]*:\/\//i.test(value)) {
+  if (typeof value !== 'string' || !path.isAbsolute(value) || value.indexOf(String.fromCharCode(0)) !== -1 || value.startsWith('-') || /^[a-z][a-z0-9+.-]*:\/\//i.test(value)) {
     throw new Error('ffmpegPath must be an absolute local executable path');
   }
   return value;
