@@ -65,3 +65,31 @@ export function buildVideoTaskRecord(input) {
     }
   };
 }
+
+/** @param {unknown} existing @param {Record<string, unknown>} callbackBody */
+export function mergeRendererCallbackOutput(existing, callbackBody) {
+  const output = existing && typeof existing === "object" && !Array.isArray(existing)
+    ? { ...existing }
+    : {};
+  if (typeof callbackBody.render_mode === "string" && callbackBody.render_mode.length <= 60) {
+    output.render_mode = callbackBody.render_mode;
+  }
+  if (typeof callbackBody.video_path === "string" && callbackBody.video_path.length <= 1000) {
+    output.video_path = callbackBody.video_path;
+  }
+  if (typeof callbackBody.preview_url === "string" && callbackBody.preview_url.length <= 3000) {
+    output.preview_url = callbackBody.preview_url;
+  }
+  const report = callbackBody.quality_report;
+  if (report && typeof report === "object" && !Array.isArray(report)) {
+    const safe = {};
+    for (const key of ["width", "height", "fps", "duration", "video_codec", "audio_codec", "audio", "visuals", "qa"]) {
+      const value = report[key];
+      if (typeof value === "string" && value.length <= 120) safe[key] = value;
+      else if (typeof value === "number" && Number.isFinite(value)) safe[key] = value;
+      else if (typeof value === "boolean") safe[key] = value;
+    }
+    output.quality_report = safe;
+  }
+  return output;
+}
