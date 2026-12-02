@@ -268,7 +268,7 @@ Deno.serve(async (req: Request) => {
       }
 
       try {
-        const dispatch = await fetch(worker.replace(/\\/$/, "") + "/jobs", {
+        const dispatch = await fetch(worker.replace(/\/$/, "") + "/jobs", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
