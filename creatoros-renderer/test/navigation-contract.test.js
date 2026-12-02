@@ -12,3 +12,14 @@ test("every desktop and mobile navigation target has a real CreatorOS section", 
     assert.ok(sectionIds.has(view), "navigation target has no section: " + view);
   }
 });
+
+test("saved research ideas become the current idea linked to the next production job", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../../creatoros/index.html"), "utf8");
+  const saveStart = html.indexOf("async function saveForReview()");
+  const saveEnd = html.indexOf("\\nfunction copyScript()", saveStart);
+  assert.ok(saveStart >= 0 && saveEnd > saveStart, "saveForReview should exist");
+  const saveBody = html.slice(saveStart, saveEnd);
+  assert.match(saveBody, /currentIdeaId=data\\.id/);
+  assert.ok(saveBody.indexOf("currentIdeaId=data.id") < saveBody.indexOf("creatoros_assets"), "idea id must be set immediately after the idea insert");
+  assert.match(html, /idea_id:currentIdeaId/);
+});
