@@ -5,15 +5,15 @@
 "use strict";
 (function(root){
   const STOP=new Set(["o","a","os","as","de","do","da","dos","das","e","em","no","na","para","por","com","um","uma","se","que","como","sobre"]);
-  const clean=value=>String(value||"").replace(/\\s+/g," ").trim();
-  const words=value=>clean(value).toLowerCase().replace(/[^\\p{L}\\p{N}\\s]/gu," ").split(/\\s+/).filter(Boolean);
+  const clean=value=>String(value||"").replace(/\s+/g," ").trim();
+  const words=value=>clean(value).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(Boolean);
   function scoreHook(verbal,visual,onScreen){
     const v=clean(verbal),vis=clean(visual),text=clean(onScreen),w=words(v),tw=words(text);
     const checks={
-      specific:w.some(x=>/\\d/.test(x))||w.filter(x=>x.length>=6&&!STOP.has(x)).length>=2,
+      specific:w.some(x=>/\d/.test(x))||w.filter(x=>x.length>=6&&!STOP.has(x)).length>=2,
       payoff:/(como|por que|porque|erro|segredo|antes|depois|resultado|descubra|muda|econom|evit|aprend|vale|funciona|pare|teste|revel)/i.test(v),
       concise:w.length>=4&&w.length<=16,
-      noFiller:!/^((oi|ol[aá]|bom dia|pessoal|gente|hoje eu vou|nesse v[ií]deo|vamos falar)\\b)/i.test(v),
+      noFiller:!/^((oi|ol[aá]|bom dia|pessoal|gente|hoje eu vou|nesse v[ií]deo|vamos falar)\b)/i.test(v),
       visualReady:vis.length>=12,
       textLayer:tw.length>=3&&tw.length<=7
     };
