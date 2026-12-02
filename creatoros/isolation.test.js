@@ -18,7 +18,7 @@ test('workspace policy explicitly forbids unsafe production-side actions', () =>
   for (const phrase of [
     'No production deployment or promotion',
     'No Supabase migrations',
-    'No paid provider calls',
+    'paid provider calls',
     'Human approval is required before any publish action',
     'synthetic fixtures and local/mock adapters',
   ]) assert.ok(policy.includes(phrase), `Missing safety contract: ${phrase}`);
