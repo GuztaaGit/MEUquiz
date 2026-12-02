@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { mergeEvidence, normalizeHttpsUrl } from "../_shared/creatoros-evidence.mjs";
 
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -108,29 +109,10 @@ function outputText(response: any): string {
 function citations(response: any) {
   const found = new Map<string, {title:string,url:string}>();
   for (const item of response.output ?? []) for (const part of item.content ?? []) for (const annotation of part.annotations ?? []) {
-    if (annotation.type === "url_citation" && annotation.url) found.set(annotation.url, { title: annotation.title || annotation.url, url: annotation.url });
+    const url = annotation.type === "url_citation" ? normalizeHttpsUrl(annotation.url) : null;
+    if (url) found.set(url, { title: annotation.title || url, url });
   }
   return [...found.values()];
-}
-
-function normalizeHttpsUrl(value: unknown): string | null {
-  try { const url = new URL(String(value)); if (url.protocol !== "https:") return null; url.hash = ""; return url.toString(); } catch { return null; }
-}
-function mergeEvidence(result: any, citations: Array<{title:string,url:string}>) {
-  const evidence = new Map<string,{title:string,url:string}>();
-  for (const c of citations) { const url=normalizeHttpsUrl(c.url); if(url) evidence.set(url,{title:String(c.title||url).slice(0,300),url}); }
-  // Model-provided URLs are not treated as verified unless the web tool returned a citation for them.
-  const verified = [...evidence.values()];
-  result.sources = verified.slice(0,12).map((source)=>({
-    title:source.title,url:source.url,
-    why_it_matters:(result.sources||[]).find((s:any)=>normalizeHttpsUrl(s?.url)===source.url)?.why_it_matters || "Fonte efetivamente citada pela ferramenta de pesquisa."
-  }));
-  result.trends=(Array.isArray(result.trends)?result.trends:[]).filter((trend:any)=> {
-    const url=normalizeHttpsUrl(trend?.source_url); return url && evidence.has(url);
-  }).slice(0,8);
-  result.evidence_status=verified.length ? "tool_citations_only" : "no_verified_web_citations";
-  result.fact_check_notice=verified.length ? "As fontes abaixo foram citadas pela ferramenta web na execução. Isso não significa que cada afirmação do roteiro esteja comprovada; revise as alegações antes de publicar." : "A ferramenta não retornou citações verificáveis nesta execução. O conteúdo não deve ser tratado como pesquisa factual confirmada.";
-  return result;
 }
 function validateResult(result: any) {
   if (!result || typeof result !== "object" || Array.isArray(result)) throw new Error("Resposta inválida do agente.");
@@ -238,6 +220,7 @@ Deno.serve(async (req: Request) => {
     const response = await api.json();
     const parsed = validateResult(JSON.parse(outputText(response)));
     const sourceCitations = citations(response);
+    mergeEvidence(parsed, sourceCitations);
     const stored = { result: parsed, citations: sourceCitations, model: MODEL, usage: response.usage ?? null, response_id: response.id ?? null };
     await admin.from("creatoros_tasks").update({ status: "completed", output: stored, updated_at: new Date().toISOString() }).eq("id", task.data.id);
     if (runId) await admin.from("creatoros_agent_runs").update({ status: "completed", details: stored }).eq("id", runId);
