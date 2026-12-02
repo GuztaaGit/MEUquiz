@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { safeHttpUrl, normalizeEvidence, scoreIdea, buildEvidenceBrief } = require('./research-evidence');
+const { safeHttpUrl, normalizeEvidence, scoreIdea, buildEvidenceBrief, validateCitationIntegrity } = require('./research-evidence');
 
 test('citation URLs accept public HTTPS domains and reject unsafe schemes/targets', () => {
   assert.equal(safeHttpUrl('https://example.org/report'), 'https://example.org/report');
@@ -58,4 +58,42 @@ test('idea score is deterministic and invalid source objects cannot inflate evid
 test('source count and prompt limits are enforced', () => {
   assert.throws(() => normalizeEvidence(Array(9).fill({title:'x',url:'https://x.example.org',excerpt:'y'})), /too many sources/);
   assert.throws(() => buildEvidenceBrief('x'.repeat(501), {title:'Idea'}, [{title:'Source',url:'https://example.org',excerpt:'Fact'}]), /topic is required/);
+});
+
+test('citation integrity validator accepts a generated brief and rejects broken references', () => {
+  const brief = buildEvidenceBrief('Energy storage', {
+    title: 'Why storage matters', hook: 'What happens after sunset?',
+    angle: 'Explain storage using sourced context', audience: 'general audience',
+    format: 'vertical video', estimatedSeconds: 45
+  }, [
+    { title: 'Storage report', url: 'https://example.org/storage', excerpt: 'Storage helps shift electricity over time.' },
+    { title: 'Grid report', url: 'https://example.net/grid', excerpt: 'Grid operators balance supply and demand.' }
+  ]);
+  assert.deepEqual(validateCitationIntegrity(brief), { valid: true, errors: [] });
+
+  const unknown = structuredClone(brief);
+  unknown.scriptBeats[2].citations.push('S99');
+  assert.equal(validateCitationIntegrity(unknown).valid, false);
+  assert.ok(validateCitationIntegrity(unknown).errors.includes('script beat references an unknown citation'));
+
+  const uncited = structuredClone(brief);
+  uncited.scriptBeats[2].citations = [];
+  assert.ok(validateCitationIntegrity(uncited).errors.includes('factual script beat is missing a valid citation'));
+
+  const mismatched = structuredClone(brief);
+  mismatched.editorialBrief.factualBasis = [];
+  assert.ok(validateCitationIntegrity(mismatched).errors.includes('editorial factual basis is missing'));
+});
+
+test('citation integrity validator rejects duplicate IDs and non-review status', () => {
+  const brief = buildEvidenceBrief('Grid', { title: 'Grid basics' }, [
+    { title: 'One', url: 'https://one.example.org', excerpt: 'One fact.' },
+    { title: 'Two', url: 'https://two.example.org', excerpt: 'Two fact.' }
+  ]);
+  brief.evidence[1].id = brief.evidence[0].id;
+  brief.status = 'ready_to_publish';
+  const result = validateCitationIntegrity(brief);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.includes('evidence contains duplicate citation IDs'));
+  assert.ok(result.errors.includes('brief must remain in human review'));
 });
