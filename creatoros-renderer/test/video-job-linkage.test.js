@@ -89,5 +89,5 @@ test("renderer dispatch status is persisted before network dispatch to prevent f
   const planningStatus = source.indexOf('status: "planning"', stateStart);
   const dispatch = source.indexOf("const dispatch = await fetch(worker.replace", stateStart);
   assert.ok(stateStart >= 0 && planningStatus > stateStart && dispatch > planningStatus, "planning state must be written before renderer dispatch");
-  assert.doesNotMatch(source.slice(dispatch), /update\\(\\{\\s*status:\\s*"planning"/, "post-dispatch updates must not overwrite a callback's final state");
+  assert.equal(source.slice(dispatch).includes('status: "planning",\n          provider: "external-renderer"'), false, "post-dispatch updates must not overwrite a callback's final state");
 });
