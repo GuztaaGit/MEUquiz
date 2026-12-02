@@ -96,9 +96,17 @@ function validateCitationIntegrity(brief) {
     errors.push("editorial factual basis is missing");
   } else {
     const basisIds = new Set();
+    const sourceById = new Map(evidence.filter(source => source && typeof source.id === "string").map(source => [source.id, source]));
     for (const item of factualBasis) {
-      if (!item || !ids.has(item.citation)) errors.push("factual basis references an unknown citation");
-      else basisIds.add(item.citation);
+      const source = item && sourceById.get(item.citation);
+      if (!source) {
+        errors.push("factual basis references an unknown citation");
+        continue;
+      }
+      basisIds.add(item.citation);
+      if (item.title !== source.title || item.url !== source.url || item.excerpt !== source.excerpt) {
+        errors.push("factual basis content does not match its cited source");
+      }
     }
     if (basisIds.size !== ids.size) errors.push("factual basis does not cover every evidence source");
   }
