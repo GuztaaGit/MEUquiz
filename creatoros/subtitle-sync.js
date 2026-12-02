@@ -84,8 +84,11 @@ function shiftCues(cues, offsetMs, options = {}) {
   const validation = validateCues(cues);
   if (!validation.valid) throw new Error(validation.errors.join('; '));
   const shifted = cues.map(cue => {
+    const durationMs = cue.endMs - cue.startMs;
     const startMs = Math.max(0, cue.startMs + offsetMs);
-    const endMs = Math.max(startMs + 1, cue.endMs + offsetMs);
+    // If the shift would move a cue before zero, clamp its start but retain
+    // its full original duration rather than silently truncating the caption.
+    const endMs = startMs + durationMs;
     return { ...cue, startMs, endMs };
   });
   const after = validateCues(shifted, options);
