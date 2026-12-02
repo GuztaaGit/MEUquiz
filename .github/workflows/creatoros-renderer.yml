@@ -3,12 +3,16 @@ on:
   pull_request:
     paths:
       - "creatoros-renderer/**"
+      - "supabase/functions/creatoros-video-jobs/**"
+      - "supabase/functions/_shared/creatoros-video-jobs.mjs"
       - ".github/workflows/creatoros-renderer.yml"
   push:
     branches:
       - "v0/creatoros-*"
     paths:
       - "creatoros-renderer/**"
+      - "supabase/functions/creatoros-video-jobs/**"
+      - "supabase/functions/_shared/creatoros-video-jobs.mjs"
       - ".github/workflows/creatoros-renderer.yml"
 jobs:
   renderer:
