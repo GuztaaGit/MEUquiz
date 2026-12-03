@@ -20,6 +20,7 @@ function poller(response, overrides = {}) {
   return createDurableQueuePoller({
     endpoint: base + '/functions/v1/creatoros-video-jobs/worker-next',
     secret: 's'.repeat(40),
+    serviceRoleKey: 'j'.repeat(40),
     supabaseUrl: base,
     processJob: async () => {},
     fetchImpl: async () => ({ ok: true, status: 200, json: async () => response }),
@@ -43,6 +44,8 @@ test('polls authenticated durable endpoint and returns a validated job', async (
   assert.equal(request.url, base + '/functions/v1/creatoros-video-jobs/worker-next');
   assert.equal(request.options.method, 'POST');
   assert.equal(request.options.headers['x-creatoros-worker-secret'], 's'.repeat(40));
+  assert.equal(request.options.headers.authorization, 'Bearer ' + 'j'.repeat(40));
+  assert.equal(request.options.headers.apikey, 'j'.repeat(40));
 });
 
 test('returns null when durable queue is empty', async () => {
@@ -65,6 +68,6 @@ test('requires a dedicated secret and exact poll endpoint', () => {
   assert.throws(() => poller({ job: null }, { secret: 'short' }), /at least 32 characters/);
   assert.throws(() => createDurableQueuePoller({
     endpoint: base + '/functions/v1/creatoros-video-jobs/other',
-    secret: 's'.repeat(40), supabaseUrl: base, processJob: async () => {}
+    secret: 's'.repeat(40), serviceRoleKey: 'j'.repeat(40), supabaseUrl: base, processJob: async () => {}
   }), /worker-next URL/);
 });
