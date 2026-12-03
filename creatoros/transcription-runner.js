@@ -77,9 +77,8 @@ async function runWhisperCpp(options) {
       }, timeoutMs);
 
       // Whisper writes JSON directly to disk. Monitor that file while the
-      // process runs so a malformed/abnormally large transcript is terminated
-      // before it can grow without bound. A post-exit size check remains in
-      // place to close the asynchronous polling race.
+      // process runs so abnormal output is terminated before it grows without
+      // bound. The close-time check closes the asynchronous polling race.
       stopOutputGuard = startOutputSizeGuard(
         transcriptFile,
         maxOutputBytes,
@@ -91,9 +90,17 @@ async function runWhisperCpp(options) {
         if (stderr.length < MAX_STDERR_BYTES) stderr += chunk.toString('utf8').slice(0, MAX_STDERR_BYTES - stderr.length);
       });
       child.once('error', error => finish(new Error('unable to start local Whisper: ' + error.message)));
-      child.once('close', code => {
+      child.once('close', async code => {
         if (code !== 0) return finish(new Error('local Whisper exited with code ' + code + (stderr ? ': ' + stderr.trim() : '')));
-        finish();
+        try {
+          const stat = await fs.lstat(transcriptFile);
+          if (!stat.isFile() || stat.isSymbolicLink() || stat.size < 1 || stat.size > maxOutputBytes) {
+            return finish(new Error('local Whisper transcript output is missing, unsafe, or too large'));
+          }
+          finish();
+        } catch {
+          finish(new Error('local Whisper transcript output is missing or unsafe'));
+        }
       });
     });
 
