@@ -30,8 +30,10 @@ async function readBoundedRenderOutput(filePath, maxBytes = DEFAULT_MAX_BYTES) {
     throw new TypeError('render output must be a regular non-symlink file');
   }
 
-  const noFollow = fs.constants.O_NOFOLLOW || 0;
-  const handle = await fs.promises.open(filePath, fs.constants.O_RDONLY | noFollow);
+  const handle = await fs.promises.open(
+    filePath,
+    fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0)
+  );
   try {
     const before = await handle.stat({ bigint: true });
     if (!before.isFile() || before.dev !== BigInt(pathStat.dev) || before.ino !== BigInt(pathStat.ino)) {
@@ -40,25 +42,28 @@ async function readBoundedRenderOutput(filePath, maxBytes = DEFAULT_MAX_BYTES) {
     if (before.size < 1n) throw new RangeError('render output is empty');
     if (before.size > BigInt(maxBytes)) throw new RangeError('render output exceeds configured byte limit');
 
-    const chunks = [];
+    // Allocate exactly the size observed on the opened descriptor, not the
+    // configured maximum. The output file already exists on disk; this keeps
+    // memory to one bounded buffer rather than chunks plus a second concat.
+    const expectedSize = Number(before.size);
+    const output = Buffer.allocUnsafe(expectedSize);
     let total = 0;
-    while (total <= maxBytes) {
-      const requested = Math.min(CHUNK_BYTES, maxBytes + 1 - total);
-      if (requested <= 0) break;
-      const chunk = Buffer.allocUnsafe(requested);
-      const { bytesRead } = await handle.read(chunk, 0, requested, total);
+    while (total < expectedSize) {
+      const requested = Math.min(CHUNK_BYTES, expectedSize - total);
+      const { bytesRead } = await handle.read(output, total, requested, total);
       if (bytesRead === 0) break;
       total += bytesRead;
-      if (total > maxBytes) throw new RangeError('render output exceeds configured byte limit');
-      chunks.push(chunk.subarray(0, bytesRead));
     }
-    if (total < 1) throw new RangeError('render output is empty');
+    if (total !== expectedSize) throw new Error('render output changed during bounded read');
 
     const after = await handle.stat({ bigint: true });
+    if (after.size > BigInt(maxBytes)) {
+      throw new RangeError('render output exceeds configured byte limit');
+    }
     if (before.size !== after.size || before.mtimeNs !== after.mtimeNs || before.ctimeNs !== after.ctimeNs) {
       throw new Error('render output changed during bounded read');
     }
-    return Buffer.concat(chunks, total);
+    return output;
   } finally {
     await handle.close();
   }
