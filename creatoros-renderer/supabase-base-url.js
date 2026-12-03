@@ -5,9 +5,11 @@ function validateSupabaseBaseUrl(value) {
     throw new TypeError('SUPABASE_URL must be configured');
   }
   const url = new URL(value);
-  if (url.protocol !== 'https:' || url.username || url.password ||
+  const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
+  const isLoopbackHttp = url.protocol === 'http:' && loopbackHosts.has(url.hostname);
+  if ((url.protocol !== 'https:' && !isLoopbackHttp) || url.username || url.password ||
       url.pathname !== '/' || url.search || url.hash) {
-    throw new TypeError('SUPABASE_URL must be an HTTPS origin without credentials, path, query, or fragment');
+    throw new TypeError('SUPABASE_URL must be an HTTPS origin (HTTP only for loopback tests) without credentials, path, query, or fragment');
   }
   return url.origin;
 }
