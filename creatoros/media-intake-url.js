@@ -10,7 +10,7 @@ const BLOCKED_SUFFIXES = [
 ];
 
 function reject(message) {
-  throw new TypeError(\`Unsafe media URL: \${message}\`);
+  throw new TypeError('Unsafe media URL: ' + message);
 }
 
 /**
