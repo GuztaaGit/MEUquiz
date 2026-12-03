@@ -12,7 +12,7 @@ const validJob = {
   duration_seconds: 30,
   script: [{ narration: 'First scene', visual: 'A simple circuit' }, { narration: 'Second scene', visual: 'A safe diagram' }],
   video_path: '123e4567-e89b-42d3-a456-426614174001/123e4567-e89b-42d3-a456-426614174000/storyboard-preview.mp4',
-  upload_url: base + '/storage/v1/object/upload/sign/private/path?token=one-time-token',
+  upload_url: base + '/storage/v1/object/upload/sign/creatoros-video/' + '123e4567-e89b-42d3-a456-426614174001/123e4567-e89b-42d3-a456-426614174000/storyboard-preview.mp4?token=one-time-token',
   callback_url: base + '/functions/v1/creatoros-video-jobs/worker-callback'
 };
 
@@ -54,6 +54,10 @@ test('returns null when durable queue is empty', async () => {
 
 test('rejects an upload URL pointing to another origin', () => {
   assert.throws(() => validateDurableJob({ ...validJob, upload_url: 'https://attacker.invalid/storage/v1/object/upload/sign/x?token=t' }, { supabaseUrl: base }), /unsafe signed upload URL/);
+});
+
+test('rejects a signed upload URL for a different object in the same bucket', () => {
+  assert.throws(() => validateDurableJob({ ...validJob, upload_url: base + '/storage/v1/object/upload/sign/creatoros-video/other/object.mp4?token=t' }, { supabaseUrl: base }), /does not match the job storage path/);
 });
 
 test('rejects a path that does not bind the object to the job owner and id', () => {
