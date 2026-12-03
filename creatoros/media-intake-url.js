@@ -36,6 +36,7 @@ export function validateMediaIntakeUrl(input) {
   if (url.port && url.port !== '443') reject('only port 443 is allowed');
 
   const hostname = url.hostname.toLowerCase().replace(/\.$/, '');
+  url.hostname = hostname;
   if (!hostname || hostname === 'localhost') reject('local hostnames are forbidden');
   if (isIP(hostname)) reject('IP-literal hosts are forbidden');
 
