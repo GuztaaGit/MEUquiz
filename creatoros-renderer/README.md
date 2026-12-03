@@ -13,6 +13,7 @@ The current storyboard preview uses temporary SVG cards and silent audio; it doe
 ## API
 - `GET /health`
 - `POST /jobs` (Bearer worker secret) accepts job_id,user_id,prompt,duration_seconds,platform_targets,callback_url
+- `POST /jobs` is limited to 20 requests per socket peer per 60 seconds; the limiter caps tracked peers at 2,048 and does not trust `X-Forwarded-For`.
 
 The worker renders storyboard cards with silent audio and captions, uses `creatoros/video-renderer.js` to produce the final H.264/AAC MP4, then prepares a private Storage object and signed preview. It does not publish. The existing database represents the lifecycle as `queued → planning/rendering → ready` (equivalent to `queued → processing → completed`); errors are reported as `failed`.
 
