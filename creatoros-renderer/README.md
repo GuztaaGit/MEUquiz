@@ -22,3 +22,8 @@ The worker retries callbacks and bounds subprocess runtime. Its queue is still i
 ## Deploy
 From the repository root: `docker build -f creatoros-renderer/Dockerfile -t creatoros-renderer .`
 Run with the environment above. Configure the Supabase Edge Function `CREATOROS_VIDEO_RENDERER_URL` to the worker's base URL and `CREATOROS_VIDEO_WORKER_SECRET` to the same secret. Create a private Storage bucket named `creatoros-video` first.
+
+
+## Render output memory bound
+- Before loading a completed MP4 into memory for upload, the worker checks that the output is a non-empty regular file (not a symlink) and is at most `CREATOROS_MAX_RENDER_OUTPUT_BYTES`.
+- Default maximum is 256 MiB; accepted configuration is 1 byte through 1 GiB. This prevents an unexpectedly large render from being read wholesale into a Node.js buffer. Oversized renders fail before upload and are reported through the existing job failure callback.
