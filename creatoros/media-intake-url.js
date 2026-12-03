@@ -10,7 +10,7 @@ const BLOCKED_SUFFIXES = [
 ];
 
 function reject(message) {
-  throw new TypeError(`Unsafe media URL: ${message}`);
+  throw new TypeError(\`Unsafe media URL: \${message}\`);
 }
 
 /**
@@ -35,7 +35,7 @@ export function validateMediaIntakeUrl(input) {
   if (url.hash) reject('fragments are not accepted');
   if (url.port && url.port !== '443') reject('only port 443 is allowed');
 
-  const hostname = url.hostname.toLowerCase().replace(/\\.$/, '');
+  const hostname = url.hostname.toLowerCase().replace(/\.$/, '');
   if (!hostname || hostname === 'localhost') reject('local hostnames are forbidden');
   if (isIP(hostname)) reject('IP-literal hosts are forbidden');
 
