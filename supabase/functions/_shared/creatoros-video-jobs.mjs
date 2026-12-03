@@ -93,3 +93,27 @@ export function mergeRendererCallbackOutput(existing, callbackBody) {
   }
   return output;
 }
+
+/**
+ * Pick only callback metadata fields that fit the database/API contract.
+ * Renderer callbacks are authenticated, but their payload is still treated
+ * as untrusted and bounded before persistence.
+ */
+export function normalizeRendererCallbackFields(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return {};
+  const limits = {
+    video_path: 1000,
+    audio_path: 1000,
+    preview_url: 3000,
+    provider_job_id: 200,
+    error_message: 1000
+  };
+  const safe = {};
+  for (const [key, maxLength] of Object.entries(limits)) {
+    const value = body[key];
+    if (typeof value === "string" && value.length <= maxLength && !/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f]/.test(value)) {
+      safe[key] = value;
+    }
+  }
+  return safe;
+}
