@@ -48,6 +48,7 @@ function validateDurableJob(job, { supabaseUrl }) {
 function createDurableQueuePoller({
   endpoint,
   secret,
+  serviceRoleKey,
   supabaseUrl,
   processJob,
   fetchImpl = fetch,
@@ -57,6 +58,7 @@ function createDurableQueuePoller({
   canPoll = () => true
 }) {
   if (typeof secret !== 'string' || secret.length < 32) throw new TypeError('worker secret must be at least 32 characters');
+  if (typeof serviceRoleKey !== 'string' || serviceRoleKey.length < 32) throw new TypeError('Supabase service role JWT is required for the protected Edge Function gateway');
   if (typeof processJob !== 'function') throw new TypeError('processJob is required');
   if (!Number.isInteger(intervalMs) || intervalMs < 1) throw new TypeError('intervalMs must be positive');
   if (!Number.isInteger(maxBackoffMs) || maxBackoffMs < intervalMs) throw new TypeError('maxBackoffMs must be at least intervalMs');
@@ -73,7 +75,7 @@ function createDurableQueuePoller({
   async function pollOnce() {
     const response = await fetchImpl(endpointUrl.toString(), {
       method: 'POST',
-      headers: { 'x-creatoros-worker-secret': secret, 'content-type': 'application/json' },
+      headers: { 'x-creatoros-worker-secret': secret, 'apikey': serviceRoleKey, 'authorization': 'Bearer ' + serviceRoleKey, 'content-type': 'application/json' },
       body: '{}',
       signal: AbortSignal.timeout(15000)
     });
