@@ -3,7 +3,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-de
 WORKDIR /app/creatoros-renderer
 COPY creatoros-renderer/package.json ./
 RUN npm install --omit=dev --ignore-scripts
-COPY creatoros-renderer/server.js creatoros-renderer/script-contract.js creatoros-renderer/job-runtime.js creatoros-renderer/request-limits.js ./
+COPY creatoros-renderer/server.js creatoros-renderer/script-contract.js creatoros-renderer/job-runtime.js creatoros-renderer/request-limits.js ./ creatoros-renderer/scene-render.js
 COPY creatoros/video-renderer.js /app/creatoros/video-renderer.js
 ENV PORT=8080
 EXPOSE 8080
