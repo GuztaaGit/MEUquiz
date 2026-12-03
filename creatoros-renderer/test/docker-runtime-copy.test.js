@@ -20,7 +20,7 @@ test('renderer Docker image copies every local runtime module required by server
     'scene-render'
   ];
   for (const moduleName of required) {
-    assert.match(server, new RegExp('require\\(["\\']\\./' + moduleName + '["\\']\\)'),
+    assert.ok(server.includes('require("./' + moduleName + '")') || server.includes("require('./" + moduleName + "')"),
       'server must require ' + moduleName);
     assert.match(dockerfile, new RegExp('creatoros-renderer/' + moduleName + '\\.js'),
       'Dockerfile must copy ' + moduleName + '.js');
