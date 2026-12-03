@@ -45,7 +45,6 @@ function startOutputSizeGuard(filePath, maxBytes, kill, onExceeded, intervalMs =
       checking = false;
     }
   }, intervalMs);
-  timer.unref?.();
   return () => {
     stopped = true;
     clearInterval(timer);
