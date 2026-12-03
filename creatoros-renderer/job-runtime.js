@@ -19,13 +19,19 @@ function callbackUrl(requested, configured) {
   return trusted.href;
 }
 
-async function sendCallback({ url, secret, payload, fetchImpl = fetch, attempts = 3, timeoutMs = 5000 }) {
+async function sendCallback({ url, secret, gatewayToken, payload, fetchImpl = fetch, attempts = 3, timeoutMs = 5000 }) {
+  if (typeof gatewayToken !== 'string' || !gatewayToken) throw new Error('Supabase gateway token is not configured');
   let lastError;
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {
       const response = await fetchImpl(url, {
         method: 'POST', redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
-        headers: { 'Content-Type': 'application/json', 'x-creatoros-worker-secret': secret },
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': gatewayToken,
+          'Authorization': 'Bearer ' + gatewayToken,
+          'x-creatoros-worker-secret': secret
+        },
         body: JSON.stringify(payload)
       });
       if (!response.ok) throw new Error('Worker callback failed (' + response.status + ')');

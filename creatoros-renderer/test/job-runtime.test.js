@@ -16,10 +16,12 @@ test('authenticates secrets and confines callback targets', () => {
 
 test('retries callbacks without following redirects', async () => {
   let calls = 0;
-  await sendCallback({ url: 'https://example.test/', secret: 'secret', payload: {status: 'ready'}, fetchImpl: async (_url, options) => {
+  await sendCallback({ url: 'https://example.test/', secret: 'secret', gatewayToken: 'server-jwt', payload: {status: 'ready'}, fetchImpl: async (_url, options) => {
     calls++;
     assert.equal(options.redirect, 'error');
     assert.equal(options.headers['x-creatoros-worker-secret'], 'secret');
+    assert.equal(options.headers.apikey, 'server-jwt');
+    assert.equal(options.headers.Authorization, 'Bearer server-jwt');
     return {ok: calls === 2, status: 503};
   }});
   assert.equal(calls, 2);
