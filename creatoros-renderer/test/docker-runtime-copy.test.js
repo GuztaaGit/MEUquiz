@@ -17,6 +17,10 @@ test('renderer Docker image copies every local runtime module required by server
     'job-drain',
     'durable-queue-poller',
     'render-output-guard',
+    'storage-object-path',
+    'signed-upload-url',
+    'supabase-base-url',
+    'text-normalization',
     'scene-render'
   ];
   for (const moduleName of required) {
