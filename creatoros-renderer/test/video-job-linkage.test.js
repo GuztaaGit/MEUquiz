@@ -109,4 +109,6 @@ test("renderer callback fields are bounded and reject control characters", async
   assert.equal(safe.error_message, "render failed");
   assert.equal(Object.hasOwn(safe, "audio_path"), false);
   assert.equal(Object.hasOwn(safe, "preview_url_overflow"), false);
+  const control = normalizeRendererCallbackFields({ video_path: "bad\\u0000path" });
+  assert.equal(Object.hasOwn(control, "video_path"), false);
 });
