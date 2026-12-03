@@ -50,6 +50,14 @@ test('rejects input outside workspace before producing a command', t => {
 test('rejects dangling output symlinks inside the workspace', t => {
   const f = fixture(t);
   const target = path.join(os.tmpdir(), 'creatoros-audio-mix-dangling-target.m4a');
-  fs.symlinkSync(target, f.outputPath);
+  try {
+    fs.symlinkSync(target, f.outputPath);
+  } catch (error) {
+    if (error && error.code === 'EPERM') {
+      t.skip('creating symlinks requires elevated Windows privileges');
+      return;
+    }
+    throw error;
+  }
   assert.throws(() => buildAudioMixArgs({ workspaceRoot: f.root, inputPath: f.inputPath, outputPath: f.outputPath }), /already exists/);
 });

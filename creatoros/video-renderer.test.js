@@ -51,7 +51,15 @@ test('refuses overwrite and dangling output symlink', t => {
   fs.writeFileSync(f.outputPath, 'existing');
   assert.throws(() => buildVideoRenderArgs(f), /already exists/);
   fs.rmSync(f.outputPath);
-  fs.symlinkSync(path.join(f.workspaceRoot, 'missing-target'), f.outputPath);
+  try {
+    fs.symlinkSync(path.join(f.workspaceRoot, 'missing-target'), f.outputPath);
+  } catch (error) {
+    if (error && error.code === 'EPERM') {
+      t.skip('creating symlinks requires elevated Windows privileges');
+      return;
+    }
+    throw error;
+  }
   assert.throws(() => buildVideoRenderArgs(f), /already exists/);
 });
 
