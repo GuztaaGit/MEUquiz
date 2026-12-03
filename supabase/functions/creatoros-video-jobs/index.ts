@@ -25,6 +25,16 @@ const admin = createClient(
   { auth: { persistSession: false, autoRefreshToken: false } }
 );
 
+async function sameSecret(expected: string | undefined, supplied: string | null) {
+  if (!expected || !supplied) return false;
+  const encoder = new TextEncoder();
+  const [a, b] = await Promise.all([crypto.subtle.digest("SHA-256", encoder.encode(expected)), crypto.subtle.digest("SHA-256", encoder.encode(supplied))]);
+  const left = new Uint8Array(a), right = new Uint8Array(b);
+  let difference = 0;
+  for (let i = 0; i < left.length; i++) difference |= left[i] ^ right[i];
+  return difference === 0;
+}
+
 async function userFrom(req: Request) {
   const header = req.headers.get("Authorization") ?? "";
   const token = header.replace(/^Bearer\s+/i, "");
@@ -56,7 +66,7 @@ Deno.serve(async (req: Request) => {
     // Worker callback uses a dedicated secret and only accepts a known job UUID.
     if (url.pathname.endsWith("/worker-callback") && req.method === "POST") {
       const secret = Deno.env.get("CREATOROS_VIDEO_WORKER_SECRET");
-      if (!secret || req.headers.get("x-creatoros-worker-secret") !== secret) {
+      if (!await sameSecret(secret, req.headers.get("x-creatoros-worker-secret"))) {
         return json({ error: "Unauthorized worker" }, 401);
       }
 
