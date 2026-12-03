@@ -19,3 +19,18 @@ test('rejects insecure origins, credentials, paths, query and fragment', () => {
   ];
   for (const value of invalid) assert.throws(() => validateSupabaseBaseUrl(value));
 });
+
+test('rejects HTTP loopback unless the explicit local-test opt-in is supplied', () => {
+  for (const host of ['localhost', '127.0.0.1', '[::1]']) {
+    assert.throws(() => validateSupabaseBaseUrl('http://' + host + ':54321'));
+    assert.equal(
+      validateSupabaseBaseUrl('http://' + host + ':54321', { allowInsecureLoopback: true }),
+      'http://' + host + ':54321'
+    );
+  }
+});
+
+test('does not extend the local-test exception to non-loopback HTTP hosts', () => {
+  assert.throws(() => validateSupabaseBaseUrl('http://localhost.attacker.test', { allowInsecureLoopback: true }));
+  assert.throws(() => validateSupabaseBaseUrl('http://192.168.1.10', { allowInsecureLoopback: true }));
+});
