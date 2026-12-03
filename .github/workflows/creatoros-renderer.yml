@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "creatoros-renderer/**"
+      - "creatoros/video-renderer.js"
       - "creatoros/index.html"
       - "supabase/functions/creatoros-video-jobs/**"
       - "supabase/functions/creatoros-agent/**"
@@ -14,6 +15,7 @@ on:
       - "v0/creatoros-*"
     paths:
       - "creatoros-renderer/**"
+      - "creatoros/video-renderer.js"
       - "supabase/functions/creatoros-video-jobs/**"
       - "supabase/functions/_shared/creatoros-video-jobs.mjs"
       - ".github/workflows/creatoros-renderer.yml"
