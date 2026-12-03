@@ -111,7 +111,7 @@ export function normalizeRendererCallbackFields(body) {
   const safe = {};
   for (const [key, maxLength] of Object.entries(limits)) {
     const value = body[key];
-if (typeof value === "string" && value.length <= maxLength && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)) {
+    if (typeof value === "string" && value.length <= maxLength && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)) {
       safe[key] = value;
     }
   }
