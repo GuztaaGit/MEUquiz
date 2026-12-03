@@ -91,3 +91,22 @@ test("renderer dispatch status is persisted before network dispatch to prevent f
   assert.ok(stateStart >= 0 && planningStatus > stateStart && dispatch > planningStatus, "planning state must be written before renderer dispatch");
   assert.equal(source.slice(dispatch).includes('status: "planning",\n          provider: "external-renderer"'), false, "post-dispatch updates must not overwrite a callback's final state");
 });
+
+test("renderer callback fields are bounded and reject control characters", async () => {
+  const { normalizeRendererCallbackFields } = await import("../../supabase/functions/_shared/creatoros-video-jobs.mjs");
+  const safe = normalizeRendererCallbackFields({
+    video_path: "owner/job/final.mp4",
+    preview_url: "https://storage.example/signed",
+    provider_job_id: "worker-123",
+    error_message: "render failed",
+    audio_path: "x".repeat(1001),
+    preview_url_overflow: "ignored",
+    error_message_with_control: "bad\\u0000value"
+  });
+  assert.equal(safe.video_path, "owner/job/final.mp4");
+  assert.equal(safe.preview_url, "https://storage.example/signed");
+  assert.equal(safe.provider_job_id, "worker-123");
+  assert.equal(safe.error_message, "render failed");
+  assert.equal(Object.hasOwn(safe, "audio_path"), false);
+  assert.equal(Object.hasOwn(safe, "preview_url_overflow"), false);
+});
