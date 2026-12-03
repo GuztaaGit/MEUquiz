@@ -5,7 +5,8 @@ import {
   normalizeCallbackStatus,
   normalizeIdeaId,
   mergeRendererCallbackOutput,
-  taskStatusForJob
+  taskStatusForJob,
+  normalizeRendererCallbackFields
 } from "../_shared/creatoros-video-jobs.mjs";
 
 const cors = {
@@ -79,9 +80,7 @@ Deno.serve(async (req: Request) => {
         status: persistedStatus,
         updated_at: now
       };
-      for (const key of ["video_path", "audio_path", "preview_url", "provider_job_id", "error_message"]) {
-        if (typeof callbackBody[key] === "string") update[key] = callbackBody[key];
-      }
+      Object.assign(update, normalizeRendererCallbackFields(callbackBody));
 
       const { data: updatedJob, error: jobError } = await admin
         .from("creatoros_video_jobs")
