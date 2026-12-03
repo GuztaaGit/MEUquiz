@@ -8,7 +8,7 @@ Standalone worker service. Build/deploy as a container (e.g. a private service);
 - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` — server-only Storage upload credentials
 - Optional `CREATOROS_VIDEO_BUCKET` (defaults to `creatoros-video`)
 
-The current storyboard preview uses temporary SVG cards and silent audio; it does not call paid providers.
+The current storyboard preview uses FFmpeg-generated scene cards and silent audio; it does not call paid providers. Scene cards use color/drawbox/drawtext filters (no SVG decoder required) and subtle animated background shapes. This is motion-graphics/storyboard output, not generated footage.
 
 ## API
 - `GET /health`
