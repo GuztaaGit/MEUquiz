@@ -2,6 +2,7 @@
 
 const fs = require('node:fs/promises');
 const constants = require('node:fs').constants;
+const { TextDecoder } = require('node:util');
 
 async function readBoundedRegularFileNoFollow(filePath, maxBytes) {
   if (typeof filePath !== 'string' || !filePath ||
@@ -39,7 +40,12 @@ async function readBoundedRegularFileNoFollow(filePath, maxBytes) {
         before.ctimeNs !== after.ctimeNs || BigInt(total) !== after.size) {
       throw new Error('transcript output changed while being read');
     }
-    return Buffer.concat(chunks, total).toString('utf8');
+
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks, total));
+    } catch {
+      throw new Error('transcript output is not valid UTF-8');
+    }
   } catch (error) {
     if (error && (error.code === 'ELOOP' || error.code === 'EMLINK')) {
       throw new Error('transcript output must not be a symbolic link');
