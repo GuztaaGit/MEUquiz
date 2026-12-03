@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { assertBoundedRenderOutput, DEFAULT_MAX_BYTES } = require('../render-output-guard');
+const { assertBoundedRenderOutput, readBoundedRenderOutput, DEFAULT_MAX_BYTES } = require('../render-output-guard');
 
 test('accepts a regular non-empty output within configured size', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'creatoros-output-guard-'));
@@ -44,4 +44,26 @@ test('validates the configured upper bound and exposes safe default', () => {
   assert.equal(DEFAULT_MAX_BYTES, 256 * 1024 * 1024);
   assert.throws(() => assertBoundedRenderOutput('x', 0), /between 1 and 1 GiB/);
   assert.throws(() => assertBoundedRenderOutput('x', 1024 * 1024 * 1024 + 1), /between 1 and 1 GiB/);
+});
+
+test('reads output through a bounded no-follow file handle', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'creatoros-output-read-'));
+  try {
+    const file = path.join(dir, 'video.mp4');
+    fs.writeFileSync(file, Buffer.from('safe-data'));
+    assert.equal((await readBoundedRenderOutput(file, 32)).toString(), 'safe-data');
+    await assert.rejects(readBoundedRenderOutput(file, 4), /byte limit/);
+    const link = path.join(dir, 'link.mp4');
+    fs.symlinkSync(file, link);
+    await assert.rejects(readBoundedRenderOutput(link, 32), /regular non-symlink/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('rejects a file that grows beyond the limit after its initial stat', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'creatoros-output-read-'));
+  try {
+    const file = path.join(dir, 'video.mp4');
+    fs.writeFileSync(file, Buffer.alloc(12));
+    await assert.rejects(readBoundedRenderOutput(file, 8), /byte limit/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
