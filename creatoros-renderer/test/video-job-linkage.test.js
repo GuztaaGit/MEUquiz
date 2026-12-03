@@ -101,7 +101,7 @@ test("renderer callback fields are bounded and reject control characters", async
     error_message: "render failed",
     audio_path: "x".repeat(1001),
     preview_url_overflow: "ignored",
-    error_message_with_control: "bad\\u0000value"
+    error_message_with_control: "bad\u0000value"
   });
   assert.equal(safe.video_path, "owner/job/final.mp4");
   assert.equal(safe.preview_url, "https://storage.example/signed");
@@ -109,6 +109,6 @@ test("renderer callback fields are bounded and reject control characters", async
   assert.equal(safe.error_message, "render failed");
   assert.equal(Object.hasOwn(safe, "audio_path"), false);
   assert.equal(Object.hasOwn(safe, "preview_url_overflow"), false);
-  const control = normalizeRendererCallbackFields({ video_path: "bad\\u0000path" });
+  const control = normalizeRendererCallbackFields({ video_path: "bad\u0000path" });
   assert.equal(Object.hasOwn(control, "video_path"), false);
 });
