@@ -18,7 +18,7 @@ function safeFilterPath(value, label) {
 }
 
 function wrapText(value, maxChars, maxLines) {
-  const words = String(value || '').trim().split(/\\s+/).filter(Boolean);
+  const words = String(value || '').trim().split(/\s+/).filter(Boolean);
   const lines = [];
   let line = '';
   for (const word of words) {
@@ -37,7 +37,7 @@ function wrapText(value, maxChars, maxLines) {
     }
   }
   if (line && lines.length < maxLines) lines.push(line);
-  return lines.slice(0, maxLines).join('\\n');
+  return lines.slice(0, maxLines).join('\n');
 }
 
 function buildSceneCardArgs(options = {}) {
