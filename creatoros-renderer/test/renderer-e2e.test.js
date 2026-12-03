@@ -83,6 +83,7 @@ test("renders and stores a synthetic storyboard without paid provider calls", { 
       CREATOROS_VIDEO_WORKER_SECRET: secret,
       CREATOROS_VIDEO_CALLBACK_URL: supabaseUrl + "/callback",
       SUPABASE_URL: supabaseUrl,
+      CREATOROS_ALLOW_INSECURE_LOCAL_SUPABASE: "true",
       SUPABASE_SERVICE_ROLE_KEY: "synthetic-service-role-key",
       CREATOROS_VIDEO_BUCKET: "creatoros-video",
       OPENAI_API_KEY: ""
