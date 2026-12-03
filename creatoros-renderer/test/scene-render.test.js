@@ -17,8 +17,8 @@ function find(name) {
 const ffmpeg = find('ffmpeg'), ffprobe = find('ffprobe');
 
 test('wraps long scene text to bounded lines', () => {
-  assert.equal(wrapText('one two three four five', 8, 3), 'one two\\nthree\\nfour');
-  assert.equal(wrapText('supercalifragilistic hello', 8, 2), 'supercal\\nhello');
+  assert.equal(wrapText('one two three four five', 8, 3), 'one two\nthree\nfour');
+  assert.equal(wrapText('supercalifragilistic hello', 8, 2), 'supercal\nhello');
 });
 
 test('rejects output escapes, invalid duration and existing output', t => {
