@@ -53,7 +53,8 @@ function createDurableQueuePoller({
   fetchImpl = fetch,
   intervalMs = 2000,
   maxBackoffMs = 30000,
-  onError = () => {}
+  onError = () => {},
+  canPoll = () => true
 }) {
   if (typeof secret !== 'string' || secret.length < 32) throw new TypeError('worker secret must be at least 32 characters');
   if (typeof processJob !== 'function') throw new TypeError('processJob is required');
@@ -66,6 +67,8 @@ function createDurableQueuePoller({
   let stopped = false;
   let started = false;
   let loopPromise = null;
+  let sleepTimer = null;
+  let wakeSleep = null;
 
   async function pollOnce() {
     const response = await fetchImpl(endpointUrl.toString(), {
@@ -84,12 +87,16 @@ function createDurableQueuePoller({
   }
 
   function sleep(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise(resolve => {
+      wakeSleep = () => { if (sleepTimer) clearTimeout(sleepTimer); sleepTimer = null; wakeSleep = null; resolve(); };
+      sleepTimer = setTimeout(wakeSleep, ms);
+    });
   }
 
   async function loop() {
     let backoff = intervalMs;
     while (!stopped) {
+      if (!canPoll()) { await sleep(intervalMs); continue; }
       try {
         const job = await pollOnce();
         if (stopped) break;
@@ -117,6 +124,7 @@ function createDurableQueuePoller({
     },
     async stop() {
       stopped = true;
+      if (wakeSleep) wakeSleep();
       if (loopPromise) await loopPromise;
     },
     get isStopped() { return stopped; }
