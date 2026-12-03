@@ -10,6 +10,7 @@ const constants = require('node:fs').constants;
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { normalizeWhisperTranscript } = require('./transcription-adapter');
+const { startOutputSizeGuard } = require('./transcription-output-guard');
 
 const MAX_TRANSCRIPT_BYTES = 20_000_000;
 const MAX_STDERR_BYTES = 16_000;
@@ -44,7 +45,7 @@ async function runWhisperCpp(options) {
   const audio = await resolveLocalFile(audioPath, root, 'audio input');
   if (typeof outputDir !== 'string' || !path.isAbsolute(outputDir)) throw new Error('outputDir must be absolute');
   const output = await fs.realpath(outputDir);
-  if (output !== root && !output.startsWith(root + path.sep)) throw new Error('output directory is outside the allowed local workspace');
+  if (output !== root && !output.startsWith(root + path.sep)) throw new Error('output directory is outside the allowed workspace');
   if (!(await fs.stat(output)).isDirectory()) throw new Error('outputDir must be a directory');
 
   const timeoutMs = options.timeoutMs ?? 1_200_000;
@@ -62,29 +63,50 @@ async function runWhisperCpp(options) {
     await new Promise((resolve, reject) => {
       const child = spawn(binary, args, { cwd: root, shell: false, stdio: ['ignore', 'ignore', 'pipe'] });
       let settled = false;
+      let stopOutputGuard = () => {};
       const finish = (error) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
+        stopOutputGuard();
         error ? reject(error) : resolve();
       };
       const timer = setTimeout(() => {
         child.kill('SIGKILL');
         finish(new Error('local Whisper process timed out'));
       }, timeoutMs);
+
+      // Whisper writes JSON directly to disk. Monitor that file while the
+      // process runs so abnormal output is terminated before it grows without
+      // bound. The close-time check closes the asynchronous polling race.
+      stopOutputGuard = startOutputSizeGuard(
+        transcriptFile,
+        maxOutputBytes,
+        () => child.kill('SIGKILL'),
+        error => finish(error)
+      );
+
       child.stderr.on('data', chunk => {
         if (stderr.length < MAX_STDERR_BYTES) stderr += chunk.toString('utf8').slice(0, MAX_STDERR_BYTES - stderr.length);
       });
       child.once('error', error => finish(new Error('unable to start local Whisper: ' + error.message)));
-      child.once('close', code => {
-        if (code === 0) finish();
-        else finish(new Error('local Whisper exited with code ' + code + (stderr ? ': ' + stderr.trim() : '')));
+      child.once('close', async code => {
+        if (code !== 0) return finish(new Error('local Whisper exited with code ' + code + (stderr ? ': ' + stderr.trim() : '')));
+        try {
+          const stat = await fs.lstat(transcriptFile);
+          if (!stat.isFile() || stat.isSymbolicLink() || stat.size < 1 || stat.size > maxOutputBytes) {
+            return finish(new Error('local Whisper transcript output is missing, unsafe, or too large'));
+          }
+          finish();
+        } catch {
+          finish(new Error('local Whisper transcript output is missing or unsafe'));
+        }
       });
     });
 
-    const stat = await fs.stat(transcriptFile);
-    if (!stat.isFile() || stat.size < 1 || stat.size > maxOutputBytes) {
-      throw new Error('local Whisper transcript output is missing or too large');
+    const stat = await fs.lstat(transcriptFile);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size < 1 || stat.size > maxOutputBytes) {
+      throw new Error('local Whisper transcript output is missing, unsafe, or too large');
     }
     const json = await fs.readFile(transcriptFile, 'utf8');
     const cues = normalizeWhisperTranscript(json, options.normalizeOptions || {});
