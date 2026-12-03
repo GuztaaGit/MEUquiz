@@ -92,7 +92,7 @@ test("renderer dispatch status is persisted before network dispatch to prevent f
   assert.equal(source.slice(dispatch).includes('status: "planning",\n          provider: "external-renderer"'), false, "post-dispatch updates must not overwrite a callback's final state");
 });
 
-test("renderer callback fields are bounded and reject control characters", async () => {
+test("renderer callback fields are bounded and reject C0 controls and DEL", async () => {
   const { normalizeRendererCallbackFields } = await import("../../supabase/functions/_shared/creatoros-video-jobs.mjs");
   const safe = normalizeRendererCallbackFields({
     video_path: "owner/job/final.mp4",
@@ -100,8 +100,7 @@ test("renderer callback fields are bounded and reject control characters", async
     provider_job_id: "worker-123",
     error_message: "render failed",
     audio_path: "x".repeat(1001),
-    preview_url_overflow: "ignored",
-    error_message_with_control: "bad\u0000value"
+    preview_url_overflow: "ignored"
   });
   assert.equal(safe.video_path, "owner/job/final.mp4");
   assert.equal(safe.preview_url, "https://storage.example/signed");
@@ -109,6 +108,13 @@ test("renderer callback fields are bounded and reject control characters", async
   assert.equal(safe.error_message, "render failed");
   assert.equal(Object.hasOwn(safe, "audio_path"), false);
   assert.equal(Object.hasOwn(safe, "preview_url_overflow"), false);
-  const control = normalizeRendererCallbackFields({ video_path: "bad\u0000path" });
-  assert.equal(Object.hasOwn(control, "video_path"), false);
+
+  for (const key of ["video_path", "audio_path", "preview_url", "provider_job_id", "error_message"]) {
+    for (const control of ["\u0000", "\u000a", "\u000d", "\u001b", "\u007f"]) {
+      const invalid = normalizeRendererCallbackFields({ [key]: "prefix" + control + "suffix" });
+      assert.equal(Object.hasOwn(invalid, key), false, key + " accepted control U+" + control.charCodeAt(0).toString(16));
+    }
+  }
+  assert.deepEqual(normalizeRendererCallbackFields(null), {});
+  assert.deepEqual(normalizeRendererCallbackFields([]), {});
 });
