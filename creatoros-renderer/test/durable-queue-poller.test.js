@@ -32,7 +32,7 @@ test('validates durable queue job identity, signed upload and callback origins',
   assert.equal(validateDurableJob(validJob, { supabaseUrl: base }), validJob);
 });
 
-test('polls authenticated durable endpoint and returns a validated job', async () => {
+test('polls authenticated durable endpoint and returns a validated job without following redirects', async () => {
   let request;
   const client = poller({ job: validJob }, {
     fetchImpl: async (url, options) => {
@@ -43,6 +43,7 @@ test('polls authenticated durable endpoint and returns a validated job', async (
   assert.equal(await client.pollOnce(), validJob);
   assert.equal(request.url, base + '/functions/v1/creatoros-video-jobs/worker-next');
   assert.equal(request.options.method, 'POST');
+  assert.equal(request.options.redirect, 'error');
   assert.equal(request.options.headers['x-creatoros-worker-secret'], 's'.repeat(40));
   assert.equal(request.options.headers.authorization, 'Bearer ' + 'j'.repeat(40));
   assert.equal(request.options.headers.apikey, 'j'.repeat(40));

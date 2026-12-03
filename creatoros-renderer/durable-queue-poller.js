@@ -78,6 +78,8 @@ function createDurableQueuePoller({
   async function pollOnce() {
     const response = await fetchImpl(endpointUrl.toString(), {
       method: 'POST',
+      // Never follow redirects: this request carries both the worker secret and a privileged API key.
+      redirect: 'error',
       headers: { 'x-creatoros-worker-secret': secret, 'apikey': serviceRoleKey, 'authorization': 'Bearer ' + serviceRoleKey, 'content-type': 'application/json' },
       body: '{}',
       signal: AbortSignal.timeout(15000)
