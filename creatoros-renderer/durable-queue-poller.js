@@ -13,7 +13,7 @@ function safeEndpoint(value, suffix) {
   return url;
 }
 
-function validateDurableJob(job, { supabaseUrl }) {
+function validateDurableJob(job, { supabaseUrl, bucket = 'creatoros-video' }) {
   if (!job || typeof job !== 'object' || !UUID.test(job.job_id || '') || !UUID.test(job.user_id || '')) {
     throw new TypeError('queue returned an invalid job identity');
   }
@@ -32,6 +32,8 @@ function validateDurableJob(job, { supabaseUrl }) {
       !upload.searchParams.has('token') || upload.username || upload.password || upload.hash) {
     throw new TypeError('queue returned an unsafe signed upload URL');
   }
+  const signedObjectPath = decodeURIComponent(upload.pathname.slice('/storage/v1/object/upload/sign/'.length));
+  if (signedObjectPath !== bucket + '/' + expectedPath) throw new TypeError('signed upload URL does not match the job storage path');
   const callback = new URL(job.callback_url);
   if (callback.origin !== base.origin ||
       callback.pathname !== '/functions/v1/creatoros-video-jobs/worker-callback' ||
@@ -50,6 +52,7 @@ function createDurableQueuePoller({
   secret,
   serviceRoleKey,
   supabaseUrl,
+  bucket = 'creatoros-video',
   processJob,
   fetchImpl = fetch,
   intervalMs = 2000,
@@ -85,7 +88,7 @@ function createDurableQueuePoller({
       throw new Error('durable queue response is malformed');
     }
     if (data.job === null) return null;
-    return validateDurableJob(data.job, { supabaseUrl: baseUrl.toString() });
+    return validateDurableJob(data.job, { supabaseUrl: baseUrl.toString(), bucket });
   }
 
   function sleep(ms) {
