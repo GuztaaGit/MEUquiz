@@ -41,3 +41,10 @@ test('rejects non-string and overlong input', () => {
   assert.throws(() => validateMediaIntakeUrl(null), TypeError);
   assert.throws(() => validateMediaIntakeUrl('x'.repeat(4097)), TypeError);
 });
+
+test('normalizes a trailing DNS root dot', () => {
+  assert.equal(
+    validateMediaIntakeUrl('https://cdn.example.org./a'),
+    'https://cdn.example.org/a'
+  );
+});
