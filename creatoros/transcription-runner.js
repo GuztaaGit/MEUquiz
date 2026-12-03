@@ -11,6 +11,7 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { normalizeWhisperTranscript } = require('./transcription-adapter');
 const { startOutputSizeGuard } = require('./transcription-output-guard');
+const { readBoundedRegularFileNoFollow } = require('./transcription-safe-reader');
 
 const MAX_TRANSCRIPT_BYTES = 20_000_000;
 const MAX_STDERR_BYTES = 16_000;
@@ -108,7 +109,7 @@ async function runWhisperCpp(options) {
     if (!stat.isFile() || stat.isSymbolicLink() || stat.size < 1 || stat.size > maxOutputBytes) {
       throw new Error('local Whisper transcript output is missing, unsafe, or too large');
     }
-    const json = await fs.readFile(transcriptFile, 'utf8');
+    const json = await readBoundedRegularFileNoFollow(transcriptFile, maxOutputBytes);
     const cues = normalizeWhisperTranscript(json, options.normalizeOptions || {});
     return { cues, cueCount: cues.length, transcriptPath: options.keepTranscript === true ? transcriptFile : null };
   } finally {
