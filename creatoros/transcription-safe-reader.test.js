@@ -53,3 +53,14 @@ test('safe reader rejects empty output', async () => {
     await assert.rejects(readBoundedRegularFileNoFollow(file, 8), /empty/i);
   });
 });
+
+test('safe reader rejects invalid UTF-8 instead of silently replacing bytes', async () => {
+  await withTempDir(async dir => {
+    const file = path.join(dir, 'transcript.json');
+    await fs.writeFile(file, Buffer.from([0x7b, 0xff, 0x7d]));
+    await assert.rejects(
+      readBoundedRegularFileNoFollow(file, 100),
+      /not valid UTF-8/i
+    );
+  });
+});
