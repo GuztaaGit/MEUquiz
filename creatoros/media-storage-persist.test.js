@@ -196,3 +196,35 @@ test('preserves upload and cleanup failures when proven partial upload cleanup f
     return true;
   });
 });
+
+
+test('rejects accessor-backed object keys before storage and never reads them', async () => {
+  const log = [];
+  let reads = 0;
+  const input = { ...prepared };
+  Object.defineProperty(input, 'objectKey', {
+    enumerable: true,
+    get() {
+      reads += 1;
+      return reads === 1 ? prepared.objectKey : '../public/forged.png';
+    },
+  });
+  await assert.rejects(persistPreparedMediaAsset(input, {
+    authenticatedUserId: ownerId, ownerId, ...adapters(log),
+  }), /accessor properties are not accepted/);
+  assert.equal(reads, 0);
+  assert.deepEqual(log, []);
+});
+
+test('rejects accessor-backed rights metadata before storage', async () => {
+  const log = [];
+  const rights = { sourceKind: 'owner_upload' };
+  Object.defineProperty(rights, 'sourceUrl', {
+    enumerable: true,
+    get() { return prepared.sourceUrl; },
+  });
+  await assert.rejects(persistPreparedMediaAsset({ ...prepared, rights }, {
+    authenticatedUserId: ownerId, ownerId, ...adapters(log),
+  }), /Invalid prepared media rights metadata/);
+  assert.deepEqual(log, []);
+});
