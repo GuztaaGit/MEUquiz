@@ -2,11 +2,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
 import {
   buildVideoTaskRecord,
   isUuid,
-  normalizeCallbackStatus,
   normalizeIdeaId,
   mergeRendererCallbackOutput,
   taskStatusForJob
 } from "../_shared/creatoros-video-jobs.mjs";
+import { guardRendererCallback } from "../_shared/creatoros-video-callback-guard.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -78,30 +78,25 @@ Deno.serve(async (req: Request) => {
       }
 
       const jobId = callbackBody.job_id;
-      const incomingStatus = callbackBody.status;
-      const persistedStatus = normalizeCallbackStatus(incomingStatus);
-      if (!isUuid(jobId) || !persistedStatus) {
-        return json({ error: "Invalid callback payload" }, 400);
-      }
+      if (!isUuid(jobId)) return json({ error: "Invalid callback job ID" }, 400);
 
-      const now = new Date().toISOString();
-      const update: Record<string, unknown> = {
-        status: persistedStatus,
-        updated_at: now
-      };
-      for (const key of ["video_path", "audio_path", "preview_url", "provider_job_id", "error_message"]) {
-        if (typeof callbackBody[key] === "string") update[key] = callbackBody[key];
-      }
-
-      const { data: updatedJob, error: jobError } = await admin
+      const { data: existingJob, error: lookupError } = await admin
         .from("creatoros_video_jobs")
-        .update(update)
+        .select("id,user_id,provider,status")
         .eq("id", jobId)
-        .select("id")
         .maybeSingle();
-      if (jobError) return json({ error: "Job update failed" }, 500);
-      if (!updatedJob) return json({ error: "Video job not found" }, 404);
+      if (lookupError) return json({ error: "Job lookup failed" }, 500);
+      if (!existingJob) return json({ error: "Video job not found" }, 404);
 
+      let guarded: Record<string, unknown>;
+      try {
+        guarded = guardRendererCallback(existingJob, callbackBody);
+      } catch {
+        return json({ error: "Invalid callback payload or state transition" }, 400);
+      }
+
+      // Resolve the linked history row before changing either record. A missing task
+      // must not leave the video job updated while history remains stale.
       const { data: linkedTask, error: taskLookupError } = await admin
         .from("creatoros_tasks")
         .select("id,output")
@@ -110,17 +105,39 @@ Deno.serve(async (req: Request) => {
       if (taskLookupError) return json({ error: "Task history lookup failed" }, 500);
       if (!linkedTask) return json({ error: "Linked video task not found" }, 404);
 
+      const now = new Date().toISOString();
+      const update: Record<string, unknown> = { ...guarded, updated_at: now };
+      if (guarded.status === "ready" && typeof guarded.video_path === "string") {
+        const bucket = Deno.env.get("CREATOROS_VIDEO_BUCKET") || "creatoros-video";
+        const { data: preview, error: previewError } = await admin.storage
+          .from(bucket)
+          .createSignedUrl(guarded.video_path, 3600);
+        if (previewError || !preview?.signedUrl) return json({ error: "Could not create video preview link" }, 500);
+        update.preview_url = preview.signedUrl;
+      }
+
+      const { data: updatedJob, error: jobError } = await admin
+        .from("creatoros_video_jobs")
+        .update(update)
+        .eq("id", jobId)
+        .eq("status", existingJob.status)
+        .eq("provider", existingJob.provider)
+        .select("id")
+        .maybeSingle();
+      if (jobError) return json({ error: "Job update failed" }, 500);
+      if (!updatedJob) return json({ error: "Job state changed; retry callback" }, 409);
+
       const { error: taskError } = await admin
         .from("creatoros_tasks")
         .update({
-          status: taskStatusForJob(String(incomingStatus)),
-          output: mergeRendererCallbackOutput(linkedTask.output, callbackBody),
+          status: taskStatusForJob(String(guarded.status)),
+          output: mergeRendererCallbackOutput(linkedTask.output, guarded),
           updated_at: now
         })
         .eq("id", linkedTask.id);
-      if (taskError) return json({ error: "Task history update failed" }, 500);
+      if (taskError) return json({ error: "Task history update failed; retry callback" }, 500);
 
-      return json({ ok: true, status: persistedStatus });
+      return json({ ok: true, status: guarded.status });
     }
 
     const user = await userFrom(req);
