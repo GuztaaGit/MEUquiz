@@ -46,7 +46,7 @@ test('uploads to fixed private bucket then persists provenance metadata', async 
   assert.equal(log[1][0], 'metadata');
   assert.equal(result.record.id, 'asset-record');
   assert.equal(result.metadata.sha256, prepared.sha256);
-  assert.deepEqual(result.metadata.rights, prepared.rights);
+  assert.deepEqual({ ...result.metadata.rights }, prepared.rights);
   assert.notEqual(result.metadata.rights, prepared.rights);
   assert.equal(log.length, 2);
 });
@@ -195,4 +195,50 @@ test('preserves upload and cleanup failures when proven partial upload cleanup f
     assert.equal(error.errors.length, 2);
     return true;
   });
+});
+
+
+test('rejects excessively deep rights metadata before storage', async () => {
+  const log = [];
+  const rights = { sourceUrl: prepared.sourceUrl };
+  let cursor = rights;
+  for (let i = 0; i < 40; i += 1) {
+    cursor.child = {};
+    cursor = cursor.child;
+  }
+  await assert.rejects(persistPreparedMediaAsset({ ...prepared, rights }, {
+    authenticatedUserId: ownerId, ownerId, ...adapters(log),
+  }), /Invalid prepared media rights metadata/);
+  assert.deepEqual(log, []);
+});
+
+test('rejects accessor-backed object keys before storage and never reads them', async () => {
+  const log = [];
+  let reads = 0;
+  const input = { ...prepared };
+  Object.defineProperty(input, 'objectKey', {
+    enumerable: true,
+    get() {
+      reads += 1;
+      return reads === 1 ? prepared.objectKey : '../public/forged.png';
+    },
+  });
+  await assert.rejects(persistPreparedMediaAsset(input, {
+    authenticatedUserId: ownerId, ownerId, ...adapters(log),
+  }), /accessor properties are not accepted/);
+  assert.equal(reads, 0);
+  assert.deepEqual(log, []);
+});
+
+test('rejects accessor-backed rights metadata before storage', async () => {
+  const log = [];
+  const rights = { sourceKind: 'owner_upload' };
+  Object.defineProperty(rights, 'sourceUrl', {
+    enumerable: true,
+    get() { return prepared.sourceUrl; },
+  });
+  await assert.rejects(persistPreparedMediaAsset({ ...prepared, rights }, {
+    authenticatedUserId: ownerId, ownerId, ...adapters(log),
+  }), /Invalid prepared media rights metadata/);
+  assert.deepEqual(log, []);
 });
