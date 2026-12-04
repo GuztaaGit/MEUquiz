@@ -75,7 +75,7 @@ export async function downloadMediaSafely(input, {
 
     const declaredLength = response.headers['content-length'];
     if (declaredLength !== undefined) {
-      if (!/^\\d+$/.test(String(declaredLength)) || Number(declaredLength) > maxBytes) {
+      if (!/^\d+$/.test(String(declaredLength)) || Number(declaredLength) > maxBytes) {
         response.resume?.();
         throw new RangeError('Media exceeds download size limit');
       }
