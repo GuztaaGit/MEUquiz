@@ -198,6 +198,20 @@ test('preserves upload and cleanup failures when proven partial upload cleanup f
 });
 
 
+test('rejects excessively deep rights metadata before storage', async () => {
+  const log = [];
+  const rights = { sourceUrl: prepared.sourceUrl };
+  let cursor = rights;
+  for (let i = 0; i < 40; i += 1) {
+    cursor.child = {};
+    cursor = cursor.child;
+  }
+  await assert.rejects(persistPreparedMediaAsset({ ...prepared, rights }, {
+    authenticatedUserId: ownerId, ownerId, ...adapters(log),
+  }), /Invalid prepared media rights metadata/);
+  assert.deepEqual(log, []);
+});
+
 test('rejects accessor-backed object keys before storage and never reads them', async () => {
   const log = [];
   let reads = 0;
