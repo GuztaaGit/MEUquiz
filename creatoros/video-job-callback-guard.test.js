@@ -37,6 +37,7 @@ test('rejects paths outside the owner/job private prefix and traversal', () => {
     `${owner}/${jobId}/../public.mp4`,
     `/${owner}/${jobId}/clip.mp4`,
     `${owner}/${jobId}/clip.mp4?download=1`,
+    `${owner}/${jobId}/\\\\evil.mp4`,
     `${owner}/${jobId}/storyboard-preview.mov`,
   ]) {
     assert.throws(() => guardRendererCallback(job, {
