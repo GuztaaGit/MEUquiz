@@ -17,7 +17,7 @@ function plainDataObject(value, label) {
 }
 
 function safePath(value, ownerId, jobId) {
-  if (typeof value !== "string" || value.length > 512 || value.includes("\\\\") ||
+  if (typeof value !== "string" || value.length > 512 || value.includes("\\") ||
       value.startsWith("/") || value.includes("://") || /[?#%]/.test(value)) return false;
   const parts = value.split("/");
   return parts.length >= 3 && parts.length <= 8 && parts[0] === ownerId && parts[1] === jobId &&
