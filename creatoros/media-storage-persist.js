@@ -2,7 +2,28 @@ import { createHash } from 'node:crypto';
 import { validateMediaSignature } from './media-intake-signature.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MIME_EXTENSION = Object.freeze({
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/avif': 'avif',
+  'video/mp4': 'mp4',
+  'audio/mpeg': 'mp3',
+  'audio/mp4': 'm4a',
+  'audio/wav': 'wav',
+  'audio/x-wav': 'wav',
+});
 export const CREATOROS_PRIVATE_MEDIA_BUCKET = 'creatoros-private-media';
+
+function validObjectKey(key, ownerId, contentType) {
+  const extension = MIME_EXTENSION[contentType];
+  if (!extension || typeof key !== 'string') return false;
+  const parts = key.split('/');
+  if (parts.length !== 4 || parts[0] !== 'creatoros' ||
+      parts[1] !== ownerId || !UUID.test(parts[2])) return false;
+  const match = /^([0-9a-f-]{36})\.([a-z0-9]+)$/i.exec(parts[3]);
+  return Boolean(match && UUID.test(match[1]) && match[2] === extension);
+}
 
 function deepFreeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -30,16 +51,15 @@ export async function persistPreparedMediaAsset(prepared, {
       throw new TypeError(`Invalid ${label}`);
     }
   }
-  if (authenticatedUserId.toLowerCase() !== ownerId.toLowerCase()) {
+  const normalizedOwnerId = ownerId.toLowerCase();
+  if (authenticatedUserId.toLowerCase() !== normalizedOwnerId) {
     throw new Error('Authenticated user does not own this media asset');
   }
   if (!prepared || typeof prepared !== 'object' || !Buffer.isBuffer(prepared.bytes) ||
       prepared.bytes.length === 0 || prepared.byteLength !== prepared.bytes.length ||
       !/^[a-f0-9]{64}$/.test(prepared.sha256) ||
       typeof prepared.contentType !== 'string' ||
-      typeof prepared.objectKey !== 'string' ||
-      !prepared.objectKey.startsWith(`creatoros/${ownerId.toLowerCase()}/`) ||
-      prepared.objectKey.includes('..') ||
+      !validObjectKey(prepared.objectKey, normalizedOwnerId, prepared.contentType) ||
       !prepared.rights || typeof prepared.rights !== 'object' ||
       Object.getPrototypeOf(prepared.rights) !== Object.prototype ||
       typeof prepared.sourceUrl !== 'string' || !prepared.sourceUrl.startsWith('https://') ||
@@ -81,7 +101,7 @@ export async function persistPreparedMediaAsset(prepared, {
   }
 
   const metadata = deepFreeze({
-    ownerId: ownerId.toLowerCase(),
+    ownerId: normalizedOwnerId,
     objectKey: object.key,
     contentType,
     byteLength,
