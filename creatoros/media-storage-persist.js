@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import { validateMediaSignature } from './media-intake-signature.js';
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const CREATOROS_PRIVATE_MEDIA_BUCKET = 'creatoros-private-media';
 
@@ -33,6 +36,15 @@ export async function persistPreparedMediaAsset(prepared, {
       typeof prepared.sourceUrl !== 'string' || !prepared.sourceUrl.startsWith('https://')) {
     throw new TypeError('Invalid prepared media asset');
   }
+
+  // Revalidate at the persistence boundary: callers must not be able to alter
+  // the buffer or forge its digest after the preparation step.
+  validateMediaSignature(prepared.bytes, prepared.contentType);
+  const actualSha256 = createHash('sha256').update(prepared.bytes).digest('hex');
+  if (actualSha256 !== prepared.sha256) {
+    throw new TypeError('Prepared media integrity hash mismatch');
+  }
+
   if (typeof uploadObject !== 'function' || typeof persistMetadata !== 'function' ||
       typeof deleteObject !== 'function') {
     throw new TypeError('Storage, metadata, and cleanup adapters are required');
@@ -55,7 +67,7 @@ export async function persistPreparedMediaAsset(prepared, {
     objectKey: prepared.objectKey,
     contentType: prepared.contentType,
     byteLength: prepared.byteLength,
-    sha256: prepared.sha256,
+    sha256: actualSha256,
     sourceUrl: prepared.sourceUrl,
     rights: prepared.rights,
   });
