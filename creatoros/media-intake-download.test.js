@@ -143,7 +143,8 @@ test('rejects a response that closes before its body completes', async () => {
     timeoutMs: 5000,
     requestImpl: transport([prematurelyClosed]),
   });
-  setImmediate(() => prematurelyClosed.destroy());
+  // Let the mock transport deliver the response and attach stream listeners first.
+  setTimeout(() => prematurelyClosed.destroy(), 25);
 
   await assert.rejects(pending, /closed before completion/);
   assert.ok(Date.now() - started < 1000, 'premature close should fail immediately');
