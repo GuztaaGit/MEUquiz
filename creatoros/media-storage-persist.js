@@ -110,12 +110,24 @@ export async function persistPreparedMediaAsset(prepared, {
     rights: rightsSnapshot,
   });
 
-  await uploadObject({
-    ...object,
-    bytes: bytesSnapshot,
-    contentType,
-    upsert: false,
-  });
+  try {
+    await uploadObject({
+      ...object,
+      bytes: bytesSnapshot,
+      contentType,
+      upsert: false,
+    });
+  } catch (error) {
+    // Upload adapters can fail after partially writing an object. Attempt
+    // compensating cleanup, while preserving both failures if cleanup fails.
+    try {
+      await deleteObject(object);
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError],
+        'Media upload failed and partial object cleanup also failed');
+    }
+    throw error;
+  }
 
   try {
     const record = await persistMetadata(metadata);
