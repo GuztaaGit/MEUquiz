@@ -89,3 +89,21 @@ test("cancels an oversized stream and rejects invalid byte limits", async () => 
   await assert.rejects(readBoundedJson(requestFromBytes(Buffer.from("{}")), 0), /Invalid bounded JSON input/);
   await assert.rejects(readBoundedJson(requestFromBytes(Buffer.from("{}")), 1.5), /Invalid bounded JSON input/);
 });
+
+test("cancels a stalled body when the absolute read deadline expires", async () => {
+  let cancelled = false;
+  const body = new ReadableStream({
+    pull() {
+      return new Promise(() => {});
+    },
+    cancel() {
+      cancelled = true;
+    }
+  });
+  const request = { headers: new Headers(), body };
+  await assert.rejects(
+    readBoundedJson(request, 100, 20),
+    /read deadline exceeded/
+  );
+  assert.equal(cancelled, true);
+});
