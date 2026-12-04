@@ -108,3 +108,26 @@ test('enforces an absolute body deadline when a server stalls without ending', a
     requestImpl: transport([stalled]),
   }), /Media response timed out/);
 });
+
+test('accepts a valid numeric Content-Length within the byte cap', async () => {
+  const body = Buffer.from('png');
+  const result = await downloadMediaSafely('https://media.example.org/a', {
+    lookup: dns,
+    maxBytes: 4,
+    requestImpl: transport([streamResponse(200, {
+      'content-type': 'image/png',
+      'content-length': String(body.length),
+    }, [body])]),
+  });
+  assert.deepEqual(result, body);
+});
+
+test('rejects malformed Content-Length before collecting body', async () => {
+  await assert.rejects(downloadMediaSafely('https://media.example.org/a', {
+    lookup: dns,
+    requestImpl: transport([streamResponse(200, {
+      'content-type': 'image/png',
+      'content-length': '3x',
+    }, [Buffer.from('png')])]),
+  }), /size limit/);
+});
