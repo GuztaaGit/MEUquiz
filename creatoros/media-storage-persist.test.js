@@ -46,7 +46,6 @@ test('uploads to fixed private bucket then persists provenance metadata', async 
   assert.equal(log[1][0], 'metadata');
   assert.equal(result.record.id, 'asset-record');
   assert.equal(result.metadata.sha256, prepared.sha256);
-  // Rights are intentionally copied into an immutable persistence snapshot.
   assert.deepEqual(result.metadata.rights, prepared.rights);
   assert.notEqual(result.metadata.rights, prepared.rights);
   assert.equal(log.length, 2);
@@ -111,6 +110,27 @@ test('reports both metadata and cleanup failures', async () => {
 test('rejects malformed prepared metadata before upload', async () => {
   const log = [];
   await assert.rejects(persistPreparedMediaAsset({ ...prepared, objectKey: '../public/a.png' }, {
+    authenticatedUserId: ownerId, ownerId, ...adapters(log),
+  }), /Invalid prepared media/);
+  assert.deepEqual(log, []);
+});
+
+test('requires canonical owner/job/asset path and MIME-matching extension', async () => {
+  const invalidKeys = [
+    `creatoros/${ownerId}/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333.png/extra`,
+    `creatoros/${ownerId}/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333.jpg`,
+    `creatoros/${ownerId}/not-a-job-id/33333333-3333-4333-8333-333333333333.png`,
+    `creatoros/${ownerId}/22222222-2222-4222-8222-222222222222/not-an-asset.png`,
+  ];
+  for (const objectKey of invalidKeys) {
+    const log = [];
+    await assert.rejects(persistPreparedMediaAsset({ ...prepared, objectKey }, {
+      authenticatedUserId: ownerId, ownerId, ...adapters(log),
+    }), /Invalid prepared media/);
+    assert.deepEqual(log, []);
+  }
+  const log = [];
+  await assert.rejects(persistPreparedMediaAsset({ ...prepared, contentType: 'image/jpeg' }, {
     authenticatedUserId: ownerId, ownerId, ...adapters(log),
   }), /Invalid prepared media/);
   assert.deepEqual(log, []);
