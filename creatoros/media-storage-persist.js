@@ -33,6 +33,7 @@ function snapshotDataObject(value, label) {
     throw new TypeError(`Invalid ${label}`);
   }
   const snapshot = Object.create(null);
+  const budget = { nodes: 0 };
   for (const key of Object.keys(value)) {
     if (key === '__proto__' || key === 'prototype' || key === 'constructor') {
       throw new TypeError(`Invalid ${label}`);
@@ -41,12 +42,13 @@ function snapshotDataObject(value, label) {
     if (!descriptor || !Object.hasOwn(descriptor, 'value')) {
       throw new TypeError(`Invalid ${label}: accessor properties are not accepted`);
     }
-    snapshot[key] = snapshotJsonValue(descriptor.value, label);
+    snapshot[key] = snapshotJsonValue(descriptor.value, label, new Set(), 0, budget);
   }
   return snapshot;
 }
 
-function snapshotJsonValue(value, label, seen = new Set()) {
+function snapshotJsonValue(value, label, seen = new Set(), depth = 0, budget = { nodes: 0 }) {
+  if (depth > 32 || ++budget.nodes > 4096) throw new TypeError(`Oversized ${label}`);
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (!value || typeof value !== 'object' || seen.has(value) ||
@@ -64,7 +66,7 @@ function snapshotJsonValue(value, label, seen = new Set()) {
     if (!descriptor || !Object.hasOwn(descriptor, 'value')) {
       throw new TypeError(`Invalid ${label}: accessor properties are not accepted`);
     }
-    result[key] = snapshotJsonValue(descriptor.value, label, seen);
+    result[key] = snapshotJsonValue(descriptor.value, label, seen, depth + 1, budget);
   }
   seen.delete(value);
   return result;
