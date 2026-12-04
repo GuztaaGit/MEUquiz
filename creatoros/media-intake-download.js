@@ -162,6 +162,10 @@ function collectBounded(response, maxBytes, timeoutMs) {
       chunks.push(buffer);
     });
     response.on('error', fail);
+    response.on('aborted', () => fail(new Error('Media response aborted before completion')));
+    response.on('close', () => {
+      if (!settled) fail(new Error('Media response closed before completion'));
+    });
     response.on('end', () => {
       if (settled) return;
       finish();
