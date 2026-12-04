@@ -1,19 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import {
   persistPreparedMediaAsset,
   CREATOROS_PRIVATE_MEDIA_BUCKET,
 } from './media-storage-persist.js';
 
 const ownerId = '11111111-1111-4111-8111-111111111111';
+const bytes = Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0x00]);
 const prepared = {
   objectKey: `creatoros/${ownerId}/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333.png`,
   contentType: 'image/png',
-  byteLength: 9,
-  sha256: 'a'.repeat(64),
+  byteLength: bytes.length,
+  sha256: createHash('sha256').update(bytes).digest('hex'),
   sourceUrl: 'https://media.example.org/a.png',
   rights: { sourceKind: 'owner_upload', sourceUrl: 'https://media.example.org/a.png' },
-  bytes: Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0x00]),
+  bytes,
 };
 
 function adapters(log = []) {
@@ -72,5 +74,18 @@ test('rejects malformed prepared metadata before upload', async () => {
   await assert.rejects(persistPreparedMediaAsset({ ...prepared, objectKey: '../public/a.png' }, {
     authenticatedUserId: ownerId, ownerId, ...adapters(log),
   }), /Invalid prepared media/);
+  assert.deepEqual(log, []);
+});
+
+test('rejects modified bytes or forged digest before storage upload', async () => {
+  const log = [];
+  const changed = { ...prepared, bytes: Buffer.from('not a png') };
+  await assert.rejects(persistPreparedMediaAsset(changed, {
+    authenticatedUserId: ownerId, ownerId, ...adapters(log),
+  }), /bytes do not match/);
+  const forged = { ...prepared, sha256: 'b'.repeat(64) };
+  await assert.rejects(persistPreparedMediaAsset(forged, {
+    authenticatedUserId: ownerId, ownerId, ...adapters(log),
+  }), /integrity hash mismatch/);
   assert.deepEqual(log, []);
 });
