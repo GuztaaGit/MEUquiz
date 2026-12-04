@@ -7,6 +7,7 @@ import {
   taskStatusForJob
 } from "../_shared/creatoros-video-jobs.mjs";
 import { guardRendererCallback } from "../_shared/creatoros-video-callback-guard.mjs";
+import { readBoundedJson } from "../_shared/creatoros-bounded-json.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -72,7 +73,7 @@ Deno.serve(async (req: Request) => {
 
       let callbackBody: Record<string, unknown>;
       try {
-        callbackBody = await req.json();
+        callbackBody = await readBoundedJson(req, 64 * 1024) as Record<string, unknown>;
       } catch {
         return json({ error: "Invalid callback JSON" }, 400);
       }
