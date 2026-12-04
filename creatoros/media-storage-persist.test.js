@@ -50,6 +50,43 @@ test('uploads to fixed private bucket then persists provenance metadata', async 
   assert.equal(log.length, 2);
 });
 
+test('snapshots bytes and immutable rights before asynchronous upload', async () => {
+  const sourceBytes = Buffer.from(bytes);
+  const rights = { sourceKind: 'owner_upload', sourceUrl: prepared.sourceUrl };
+  const input = { ...prepared, bytes: sourceBytes, rights };
+  let beginUpload;
+  const uploadStarted = new Promise(resolve => { beginUpload = resolve; });
+  let finishUpload;
+  const uploadGate = new Promise(resolve => { finishUpload = resolve; });
+  let uploaded;
+  let persisted;
+
+  const operation = persistPreparedMediaAsset(input, {
+    authenticatedUserId: ownerId,
+    ownerId,
+    uploadObject: async args => {
+      uploaded = args;
+      beginUpload();
+      await uploadGate;
+    },
+    persistMetadata: async metadata => { persisted = metadata; return { id: 'snapshot-record' }; },
+    deleteObject: async () => {},
+  });
+
+  await uploadStarted;
+  rights.sourceKind = 'changed-after-call';
+  rights.sourceUrl = 'https://attacker.example/changed';
+  sourceBytes.fill(0);
+  finishUpload();
+  await operation;
+
+  assert.deepEqual(uploaded.bytes, bytes);
+  assert.equal(persisted.sourceUrl, prepared.sourceUrl);
+  assert.equal(persisted.rights.sourceKind, 'owner_upload');
+  assert.equal(persisted.rights.sourceUrl, prepared.sourceUrl);
+  assert.ok(Object.isFrozen(persisted.rights));
+});
+
 test('compensates by deleting uploaded object if metadata write fails', async () => {
   const log = [];
   const deps = adapters(log);
