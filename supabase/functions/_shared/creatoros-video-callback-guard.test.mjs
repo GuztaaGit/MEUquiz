@@ -21,7 +21,7 @@ test("ready requires the canonical video and audio stays within owner/job prefix
 
 test("rejects cross-job, path traversal, terminal regression and accessors", () => {
   assert.throws(() => guardRendererCallback(job, { job_id: owner, status: "ready", video_path: videoPath }), /job or status/);
-  assert.throws(() => guardRendererCallback(job, { job_id: jobId, status: "ready", video_path: `${owner}/${jobId}/../escape.mp4` }), /object path/);
+  assert.throws(() => guardRendererCallback(job, { job_id: jobId, status: "ready", video_path: `${owner}/${jobId}/..\\escape.mp4` }), /object path/);
   assert.throws(() => guardRendererCallback({ ...job, status: "ready" }, { job_id: jobId, status: "rendering" }), /transition/);
   let reads = 0;
   const payload = { job_id: jobId, status: "rendering" };
