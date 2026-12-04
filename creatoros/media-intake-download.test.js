@@ -149,3 +149,21 @@ test('rejects a response that closes before its body completes', async () => {
   await assert.rejects(pending, /closed before completion/);
   assert.ok(Date.now() - started < 1000, 'premature close should fail immediately');
 });
+
+
+test('rejects an explicitly aborted response before the close event', async () => {
+  const aborted = new Readable({ read() {} });
+  aborted.statusCode = 200;
+  aborted.headers = { 'content-type': 'image/png' };
+
+  const pending = downloadMediaSafely('https://media.example.org/a', {
+    lookup: dns,
+    timeoutMs: 5000,
+    requestImpl: transport([aborted]),
+  });
+  // Ensure the mock response callback has attached body listeners.
+  await new Promise(resolve => setTimeout(resolve, 25));
+  aborted.emit('aborted');
+
+  await assert.rejects(pending, /Media response aborted before completion/);
+});
