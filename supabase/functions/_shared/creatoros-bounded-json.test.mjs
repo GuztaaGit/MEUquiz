@@ -36,6 +36,18 @@ test("rejects oversized declared and streamed bodies", async () => {
   await assert.rejects(readBoundedJson(request, 100), /exceeds limit/);
 });
 
+test("rejects declared length that is shorter or longer than received bytes", async () => {
+  const bytes = Buffer.from('{"job_id":"x"}');
+  await assert.rejects(
+    readBoundedJson(requestFromBytes(bytes, { "content-length": String(bytes.byteLength - 1) })),
+    /does not match/
+  );
+  await assert.rejects(
+    readBoundedJson(requestFromBytes(bytes, { "content-length": String(bytes.byteLength + 1) })),
+    /does not match/
+  );
+});
+
 test("rejects malformed UTF-8, invalid content length and missing body", async () => {
   await assert.rejects(readBoundedJson(requestFromBytes(new Uint8Array([0xff, 0xfe]))), /UTF-8/);
   await assert.rejects(readBoundedJson(requestFromBytes(Buffer.from("{}"), { "content-length": "2x" })), /Content-Length/);
