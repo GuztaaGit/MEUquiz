@@ -6,26 +6,6 @@ import { downloadMediaSafely } from './media-intake-download.js';
 
 const dns = async host => [{ address: host === 'media.example.org' ? '8.8.8.8' : '1.1.1.1', family: 4 }];
 
-function fakeTransport(responses, captured = []) {
-  return (options, callback) => {
-    captured.push(options);
-    const req = new EventEmitter();
-    req.setTimeout = () => {};
-    req.destroy = error => { if (error) req.emit('error', error); };
-    req.end = () => {
-      const next = responses.shift();
-      setImmediate(() => callback({
-        statusCode: next.status,
-        headers: next.headers || {},
-        resume() {},
-        destroy() {},
-        on: Readable.from(next.body || []).on.bind(Readable.from(next.body || [])),
-      }));
-    };
-    return req;
-  };
-}
-
 function streamResponse(status, headers, chunks = []) {
   const stream = Readable.from(chunks);
   stream.statusCode = status;
