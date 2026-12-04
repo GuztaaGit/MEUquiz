@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { mergeEvidence, normalizeHttpsUrl } from "../_shared/creatoros-evidence.mjs";
+import { readBoundedJson } from "../_shared/creatoros-bounded-json.mjs";
 
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -151,7 +152,7 @@ Deno.serve(async (req: Request) => {
   if (!OPENAI_KEY) return reply({ error: "O agente está instalado. Falta adicionar OPENAI_API_KEY em Supabase → Edge Functions → Secrets. Nunca coloque a chave no frontend." }, 503, origin);
 
   let body: any;
-  try { body = await req.json(); } catch { return reply({ error: "JSON inválido." }, 400, origin); }
+  try { body = await readBoundedJson(req, 16 * 1024); } catch { return reply({ error: "JSON inválido ou excede 16 KiB." }, 400, origin); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return reply({ error: "Corpo da requisição inválido." }, 400, origin);
   if (typeof body.prompt !== "string") return reply({ error: "O prompt deve ser texto." }, 400, origin);
   const prompt = body.prompt.trim();
