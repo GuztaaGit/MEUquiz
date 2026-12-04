@@ -6,10 +6,11 @@ export async function readBoundedJson(request, maxBytes = 64 * 1024) {
   if (!body) throw new TypeError("Missing JSON body");
 
   const declared = request.headers.get("content-length");
+  let declaredLength = null;
   if (declared !== null) {
-    if (!/^\d+$/.test(declared)) throw new TypeError("Invalid Content-Length");
-    const length = Number(declared);
-    if (!Number.isSafeInteger(length) || length > maxBytes) {
+    if (!/^\\d+$/.test(declared)) throw new TypeError("Invalid Content-Length");
+    declaredLength = Number(declared);
+    if (!Number.isSafeInteger(declaredLength) || declaredLength > maxBytes) {
       throw new RangeError("JSON body exceeds limit");
     }
   }
@@ -31,6 +32,10 @@ export async function readBoundedJson(request, maxBytes = 64 * 1024) {
     }
   } finally {
     reader.releaseLock();
+  }
+
+  if (declaredLength !== null && declaredLength !== total) {
+    throw new TypeError("Content-Length does not match received body");
   }
 
   const bytes = new Uint8Array(total);
