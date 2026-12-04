@@ -26,6 +26,8 @@ jobs:
       - run: npm test
       - run: node --check supabase/functions/_shared/creatoros-video-callback-guard.mjs
       - run: node --test supabase/functions/_shared/creatoros-video-callback-guard.test.mjs
+      - run: node --check supabase/functions/_shared/creatoros-bounded-json.mjs
+      - run: node --test supabase/functions/_shared/creatoros-bounded-json.test.mjs
       - run: node --check creatoros-renderer/server.js
       - run: node --check server.js
       - uses: denoland/setup-deno@v2
