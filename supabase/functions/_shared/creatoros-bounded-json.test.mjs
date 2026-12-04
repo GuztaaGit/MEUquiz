@@ -10,8 +10,12 @@ function requestFromBytes(bytes, headers = {}) {
   });
 }
 
-test("reads a bounded JSON object and rejects invalid object shapes", async () => {
-  assert.deepEqual(await readBoundedJson(requestFromBytes(Buffer.from('{"job_id":"x"}'))), { job_id: "x" });
+test("reads bounded JSON with valid declared length and rejects invalid object shapes", async () => {
+  const bytes = Buffer.from('{"job_id":"x"}');
+  assert.deepEqual(
+    await readBoundedJson(requestFromBytes(bytes, { "content-length": String(bytes.byteLength) })),
+    { job_id: "x" }
+  );
   await assert.rejects(readBoundedJson(requestFromBytes(Buffer.from("[]"))), /must be an object/);
   await assert.rejects(readBoundedJson(requestFromBytes(Buffer.from("null"))), /must be an object/);
 });
