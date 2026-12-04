@@ -96,3 +96,15 @@ test('refuses unsafe DNS and invalid size/timeout settings before transport', as
     lookup: dns, requestImpl, timeoutMs: 99,
   }), /timeout/);
 });
+
+test('enforces an absolute body deadline when a server stalls without ending', async () => {
+  const stalled = new Readable({ read() {} });
+  stalled.statusCode = 200;
+  stalled.headers = { 'content-type': 'image/png' };
+
+  await assert.rejects(downloadMediaSafely('https://media.example.org/a', {
+    lookup: dns,
+    timeoutMs: 100,
+    requestImpl: transport([stalled]),
+  }), /Media response timed out/);
+});

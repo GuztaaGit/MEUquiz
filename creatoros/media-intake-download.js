@@ -75,13 +75,13 @@ export async function downloadMediaSafely(input, {
 
     const declaredLength = response.headers['content-length'];
     if (declaredLength !== undefined) {
-      if (!/^\d+$/.test(String(declaredLength)) || Number(declaredLength) > maxBytes) {
+      if (!/^\\d+$/.test(String(declaredLength)) || Number(declaredLength) > maxBytes) {
         response.resume?.();
         throw new RangeError('Media exceeds download size limit');
       }
     }
 
-    return collectBounded(response, maxBytes);
+    return collectBounded(response, maxBytes, timeoutMs);
   }
 
   function requestOnce(parsed, pinned) {
@@ -131,14 +131,22 @@ export async function downloadMediaSafely(input, {
   }
 }
 
-function collectBounded(response, maxBytes) {
+function collectBounded(response, maxBytes, timeoutMs) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let total = 0;
     let settled = false;
+    const deadline = setTimeout(() => {
+      fail(new Error('Media response timed out'));
+    }, timeoutMs);
+
+    const finish = () => {
+      clearTimeout(deadline);
+      settled = true;
+    };
     const fail = error => {
       if (settled) return;
-      settled = true;
+      finish();
       response.destroy?.();
       reject(error);
     };
@@ -156,7 +164,7 @@ function collectBounded(response, maxBytes) {
     response.on('error', fail);
     response.on('end', () => {
       if (settled) return;
-      settled = true;
+      finish();
       resolve(Buffer.concat(chunks, total));
     });
   });
