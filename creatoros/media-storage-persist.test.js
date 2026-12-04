@@ -148,3 +148,30 @@ test('rejects modified bytes or forged digest before storage upload', async () =
   }), /integrity hash mismatch/);
   assert.deepEqual(log, []);
 });
+
+test('cleans up a possibly partial object when upload adapter fails', async () => {
+  const log = [];
+  const deps = adapters(log);
+  deps.uploadObject = async object => {
+    log.push(['upload', object]);
+    throw new Error('transport interrupted after partial write');
+  };
+  await assert.rejects(persistPreparedMediaAsset(prepared, {
+    authenticatedUserId: ownerId, ownerId, ...deps,
+  }), /transport interrupted after partial write/);
+  assert.deepEqual(log.map(entry => entry[0]), ['upload', 'delete']);
+});
+
+test('preserves upload and cleanup failures when partial upload cleanup fails', async () => {
+  const deps = adapters();
+  deps.uploadObject = async () => { throw new Error('upload interrupted'); };
+  deps.deleteObject = async () => { throw new Error('partial cleanup failed'); };
+  await assert.rejects(persistPreparedMediaAsset(prepared, {
+    authenticatedUserId: ownerId, ownerId, ...deps,
+  }), error => {
+    assert.ok(error instanceof AggregateError);
+    assert.match(error.message, /partial object cleanup/);
+    assert.equal(error.errors.length, 2);
+    return true;
+  });
+});
