@@ -4,6 +4,8 @@ import { EventEmitter } from 'node:events';
 import { Readable } from 'node:stream';
 import { downloadMediaSafely } from './media-intake-download.js';
 
+const PNG = Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0x00]);
+const MP4 = Buffer.from('0000ftypisom');
 const dns = async host => [{ address: host === 'media.example.org' ? '8.8.8.8' : '1.1.1.1', family: 4 }];
 
 function streamResponse(status, headers, chunks = []) {
@@ -29,9 +31,9 @@ test('pins connection to validated DNS IP and preserves TLS hostname', async () 
   const seen = [];
   const result = await downloadMediaSafely('https://media.example.org/a?sig=x', {
     lookup: dns,
-    requestImpl: transport([streamResponse(200, { 'content-type': 'image/png' }, [Buffer.from('png')])], seen),
+    requestImpl: transport([streamResponse(200, { 'content-type': 'image/png' }, [PNG])], seen),
   });
-  assert.equal(result.toString(), 'png');
+  assert.deepEqual(result, PNG);
   assert.equal(seen[0].hostname, 'media.example.org');
   assert.equal(seen[0].servername, 'media.example.org');
   assert.equal(seen[0].headers.host, 'media.example.org');
@@ -46,19 +48,24 @@ test('revalidates redirect and pins the next hostname separately', async () => {
     lookup: dns,
     requestImpl: transport([
       streamResponse(302, { location: 'https://cdn.example.org/b' }),
-      streamResponse(200, { 'content-type': 'video/mp4' }, [Buffer.from('video')]),
+      streamResponse(200, { 'content-type': 'video/mp4' }, [MP4]),
     ], seen),
   });
-  assert.equal(result.toString(), 'video');
+  assert.deepEqual(result, MP4);
   assert.equal(seen.length, 2);
   assert.equal(seen[1].hostname, 'cdn.example.org');
 });
 
-test('rejects unsupported content and declared or streamed oversized bodies', async () => {
+test('rejects unsupported content, MIME spoofing, and oversized bodies', async () => {
   await assert.rejects(downloadMediaSafely('https://media.example.org/a', {
     lookup: dns,
     requestImpl: transport([streamResponse(200, { 'content-type': 'text/html' })]),
   }), /Unsupported media/);
+
+  await assert.rejects(downloadMediaSafely('https://media.example.org/a', {
+    lookup: dns,
+    requestImpl: transport([streamResponse(200, { 'content-type': 'image/png' }, [Buffer.from('<html>fake')])]),
+  }), /do not match declared content type/);
 
   await assert.rejects(downloadMediaSafely('https://media.example.org/a', {
     lookup: dns,
@@ -110,10 +117,10 @@ test('enforces an absolute body deadline when a server stalls without ending', a
 });
 
 test('accepts a valid numeric Content-Length within the byte cap', async () => {
-  const body = Buffer.from('png');
+  const body = PNG;
   const result = await downloadMediaSafely('https://media.example.org/a', {
     lookup: dns,
-    maxBytes: 4,
+    maxBytes: 20,
     requestImpl: transport([streamResponse(200, {
       'content-type': 'image/png',
       'content-length': String(body.length),
@@ -128,7 +135,7 @@ test('rejects malformed Content-Length before collecting body', async () => {
     requestImpl: transport([streamResponse(200, {
       'content-type': 'image/png',
       'content-length': '3x',
-    }, [Buffer.from('png')])]),
+    }, [PNG])]),
   }), /size limit/);
 });
 
@@ -143,13 +150,11 @@ test('rejects a response that closes before its body completes', async () => {
     timeoutMs: 5000,
     requestImpl: transport([prematurelyClosed]),
   });
-  // Let the mock transport deliver the response and attach stream listeners first.
   setTimeout(() => prematurelyClosed.destroy(), 25);
 
   await assert.rejects(pending, /closed before completion/);
   assert.ok(Date.now() - started < 1000, 'premature close should fail immediately');
 });
-
 
 test('rejects an explicitly aborted response before the close event', async () => {
   const aborted = new Readable({ read() {} });
@@ -161,7 +166,6 @@ test('rejects an explicitly aborted response before the close event', async () =
     timeoutMs: 5000,
     requestImpl: transport([aborted]),
   });
-  // Ensure the mock response callback has attached body listeners.
   await new Promise(resolve => setTimeout(resolve, 25));
   aborted.emit('aborted');
 

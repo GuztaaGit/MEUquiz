@@ -2,6 +2,7 @@ import https from 'node:https';
 import { resolvePublicMediaAddresses } from './media-intake-dns.js';
 import { validateMediaIntakeUrl } from './media-intake-url.js';
 import { validateMediaRedirect } from './media-intake-redirect.js';
+import { validateMediaSignature } from './media-intake-signature.js';
 
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
 const ALLOWED_TYPES = new Set([
@@ -75,13 +76,15 @@ export async function downloadMediaSafely(input, {
 
     const declaredLength = response.headers['content-length'];
     if (declaredLength !== undefined) {
-      if (!/^\d+$/.test(String(declaredLength)) || Number(declaredLength) > maxBytes) {
+      if (!/^\\d+$/.test(String(declaredLength)) || Number(declaredLength) > maxBytes) {
         response.resume?.();
         throw new RangeError('Media exceeds download size limit');
       }
     }
 
-    return collectBounded(response, maxBytes, timeoutMs);
+    const body = await collectBounded(response, maxBytes, timeoutMs);
+    validateMediaSignature(body, contentType);
+    return body;
   }
 
   function requestOnce(parsed, pinned) {
