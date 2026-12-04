@@ -4,6 +4,14 @@ import { validateMediaSignature } from './media-intake-signature.js';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const CREATOROS_PRIVATE_MEDIA_BUCKET = 'creatoros-private-media';
 
+function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value)) deepFreeze(child);
+  }
+  return value;
+}
+
 /**
  * Storage/database boundary for a prepared asset.
  * The bucket must be configured private. Callbacks should use a server-side
@@ -33,14 +41,36 @@ export async function persistPreparedMediaAsset(prepared, {
       !prepared.objectKey.startsWith(`creatoros/${ownerId.toLowerCase()}/`) ||
       prepared.objectKey.includes('..') ||
       !prepared.rights || typeof prepared.rights !== 'object' ||
-      typeof prepared.sourceUrl !== 'string' || !prepared.sourceUrl.startsWith('https://')) {
+      Object.getPrototypeOf(prepared.rights) !== Object.prototype ||
+      typeof prepared.sourceUrl !== 'string' || !prepared.sourceUrl.startsWith('https://') ||
+      prepared.rights.sourceUrl !== prepared.sourceUrl) {
     throw new TypeError('Invalid prepared media asset');
   }
 
-  // Revalidate at the persistence boundary: callers must not be able to alter
-  // the buffer or forge its digest after the preparation step.
-  validateMediaSignature(prepared.bytes, prepared.contentType);
-  const actualSha256 = createHash('sha256').update(prepared.bytes).digest('hex');
+  // Snapshot mutable caller-owned data before the first async storage side effect.
+  // This prevents rights, object paths, or bytes changing while upload is pending.
+  let rightsSnapshot;
+  try {
+    rightsSnapshot = JSON.parse(JSON.stringify(prepared.rights));
+  } catch {
+    throw new TypeError('Invalid prepared media rights metadata');
+  }
+  if (!rightsSnapshot || typeof rightsSnapshot !== 'object' ||
+      rightsSnapshot.sourceUrl !== prepared.sourceUrl) {
+    throw new TypeError('Invalid prepared media rights metadata');
+  }
+
+  const bytesSnapshot = Buffer.from(prepared.bytes);
+  const object = Object.freeze({
+    bucket: CREATOROS_PRIVATE_MEDIA_BUCKET,
+    key: prepared.objectKey,
+  });
+  const contentType = prepared.contentType;
+  const byteLength = bytesSnapshot.length;
+  const sourceUrl = prepared.sourceUrl;
+
+  validateMediaSignature(bytesSnapshot, contentType);
+  const actualSha256 = createHash('sha256').update(bytesSnapshot).digest('hex');
   if (actualSha256 !== prepared.sha256) {
     throw new TypeError('Prepared media integrity hash mismatch');
   }
@@ -50,26 +80,21 @@ export async function persistPreparedMediaAsset(prepared, {
     throw new TypeError('Storage, metadata, and cleanup adapters are required');
   }
 
-  const object = {
-    bucket: CREATOROS_PRIVATE_MEDIA_BUCKET,
-    key: prepared.objectKey,
-  };
+  const metadata = deepFreeze({
+    ownerId: ownerId.toLowerCase(),
+    objectKey: object.key,
+    contentType,
+    byteLength,
+    sha256: actualSha256,
+    sourceUrl,
+    rights: rightsSnapshot,
+  });
 
   await uploadObject({
     ...object,
-    bytes: prepared.bytes,
-    contentType: prepared.contentType,
+    bytes: bytesSnapshot,
+    contentType,
     upsert: false,
-  });
-
-  const metadata = Object.freeze({
-    ownerId: ownerId.toLowerCase(),
-    objectKey: prepared.objectKey,
-    contentType: prepared.contentType,
-    byteLength: prepared.byteLength,
-    sha256: actualSha256,
-    sourceUrl: prepared.sourceUrl,
-    rights: prepared.rights,
   });
 
   try {
