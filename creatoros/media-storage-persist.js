@@ -118,8 +118,12 @@ export async function persistPreparedMediaAsset(prepared, {
       upsert: false,
     });
   } catch (error) {
-    // Upload adapters can fail after partially writing an object. Attempt
-    // compensating cleanup, while preserving both failures if cleanup fails.
+    // Never delete on an ambiguous upload error: upsert:false may have rejected
+    // a pre-existing object with the same key. Adapters may request cleanup
+    // only when they can prove this attempt created a partial object.
+    if (error?.partialWrite !== true || error?.objectCreated !== true) {
+      throw error;
+    }
     try {
       await deleteObject(object);
     } catch (cleanupError) {

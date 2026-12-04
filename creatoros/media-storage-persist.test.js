@@ -149,12 +149,28 @@ test('rejects modified bytes or forged digest before storage upload', async () =
   assert.deepEqual(log, []);
 });
 
-test('cleans up a possibly partial object when upload adapter fails', async () => {
+test('does not delete a pre-existing object on an ambiguous upload error', async () => {
   const log = [];
   const deps = adapters(log);
   deps.uploadObject = async object => {
     log.push(['upload', object]);
-    throw new Error('transport interrupted after partial write');
+    throw new Error('object already exists (upsert:false)');
+  };
+  await assert.rejects(persistPreparedMediaAsset(prepared, {
+    authenticatedUserId: ownerId, ownerId, ...deps,
+  }), /already exists/);
+  assert.deepEqual(log.map(entry => entry[0]), ['upload']);
+});
+
+test('cleans up only when adapter proves this attempt created a partial object', async () => {
+  const log = [];
+  const deps = adapters(log);
+  deps.uploadObject = async object => {
+    log.push(['upload', object]);
+    const error = new Error('transport interrupted after partial write');
+    error.partialWrite = true;
+    error.objectCreated = true;
+    throw error;
   };
   await assert.rejects(persistPreparedMediaAsset(prepared, {
     authenticatedUserId: ownerId, ownerId, ...deps,
@@ -162,9 +178,14 @@ test('cleans up a possibly partial object when upload adapter fails', async () =
   assert.deepEqual(log.map(entry => entry[0]), ['upload', 'delete']);
 });
 
-test('preserves upload and cleanup failures when partial upload cleanup fails', async () => {
+test('preserves upload and cleanup failures when proven partial upload cleanup fails', async () => {
   const deps = adapters();
-  deps.uploadObject = async () => { throw new Error('upload interrupted'); };
+  deps.uploadObject = async () => {
+    const error = new Error('upload interrupted');
+    error.partialWrite = true;
+    error.objectCreated = true;
+    throw error;
+  };
   deps.deleteObject = async () => { throw new Error('partial cleanup failed'); };
   await assert.rejects(persistPreparedMediaAsset(prepared, {
     authenticatedUserId: ownerId, ownerId, ...deps,
