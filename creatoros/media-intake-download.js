@@ -75,7 +75,7 @@ export async function downloadMediaSafely(input, {
 
     const declaredLength = response.headers['content-length'];
     if (declaredLength !== undefined) {
-      if (!/^\d+$/.test(String(declaredLength)) || Number(declaredLength) > maxBytes) {
+      if (!/^\\d+$/.test(String(declaredLength)) || Number(declaredLength) > maxBytes) {
         response.resume?.();
         throw new RangeError('Media exceeds download size limit');
       }
@@ -162,6 +162,9 @@ function collectBounded(response, maxBytes, timeoutMs) {
       chunks.push(buffer);
     });
     response.on('error', fail);
+    response.on('close', () => {
+      if (!settled) fail(new Error('Media response closed before completion'));
+    });
     response.on('end', () => {
       if (settled) return;
       finish();
