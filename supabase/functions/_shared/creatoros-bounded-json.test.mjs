@@ -10,6 +10,18 @@ function requestFromBytes(bytes, headers = {}) {
   });
 }
 
+function requestWithDeclaredLength(bytes, declaredLength) {
+  return {
+    headers: new Headers({ "content-length": String(declaredLength) }),
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(bytes);
+        controller.close();
+      }
+    })
+  };
+}
+
 test("reads bounded JSON with valid declared length and rejects invalid object shapes", async () => {
   const bytes = Buffer.from('{"job_id":"x"}');
   assert.deepEqual(
@@ -22,7 +34,7 @@ test("reads bounded JSON with valid declared length and rejects invalid object s
 
 test("rejects oversized declared and streamed bodies", async () => {
   await assert.rejects(
-    readBoundedJson(requestFromBytes(Buffer.from("{}"), { "content-length": "5000" }), 100),
+    readBoundedJson(requestWithDeclaredLength(Buffer.from("{}"), 5000), 100),
     /exceeds limit/
   );
   const stream = new ReadableStream({
@@ -39,17 +51,20 @@ test("rejects oversized declared and streamed bodies", async () => {
 test("rejects declared length that is shorter or longer than received bytes", async () => {
   const bytes = Buffer.from('{"job_id":"x"}');
   await assert.rejects(
-    readBoundedJson(requestFromBytes(bytes, { "content-length": String(bytes.byteLength - 1) })),
+    readBoundedJson(requestWithDeclaredLength(bytes, bytes.byteLength - 1)),
     /does not match/
   );
   await assert.rejects(
-    readBoundedJson(requestFromBytes(bytes, { "content-length": String(bytes.byteLength + 1) })),
+    readBoundedJson(requestWithDeclaredLength(bytes, bytes.byteLength + 1)),
     /does not match/
   );
 });
 
 test("rejects malformed UTF-8, invalid content length and missing body", async () => {
   await assert.rejects(readBoundedJson(requestFromBytes(new Uint8Array([0xff, 0xfe]))), /UTF-8/);
-  await assert.rejects(readBoundedJson(requestFromBytes(Buffer.from("{}"), { "content-length": "2x" })), /Content-Length/);
+  await assert.rejects(
+    readBoundedJson({ headers: new Headers({ "content-length": "2x" }), body: new ReadableStream({ start(c) { c.enqueue(new Uint8Array([123, 125])); c.close(); } }) }),
+    /Content-Length/
+  );
   await assert.rejects(readBoundedJson(new Request("http://localhost/callback", { method: "POST" })), /Missing JSON body/);
 });
