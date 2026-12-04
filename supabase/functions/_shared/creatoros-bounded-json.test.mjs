@@ -63,8 +63,29 @@ test("rejects declared length that is shorter or longer than received bytes", as
 test("rejects malformed UTF-8, invalid content length and missing body", async () => {
   await assert.rejects(readBoundedJson(requestFromBytes(new Uint8Array([0xff, 0xfe]))), /UTF-8/);
   await assert.rejects(
-    readBoundedJson({ headers: new Headers({ "content-length": "2x" }), body: new ReadableStream({ start(c) { c.enqueue(new Uint8Array([123, 125])); c.close(); } }) }),
+    readBoundedJson({
+      headers: new Headers({ "content-length": "2x" }),
+      body: new ReadableStream({ start(c) { c.enqueue(new Uint8Array([123, 125])); c.close(); } })
+    }),
     /Content-Length/
   );
   await assert.rejects(readBoundedJson(new Request("http://localhost/callback", { method: "POST" })), /Missing JSON body/);
+});
+
+test("cancels an oversized stream and rejects invalid byte limits", async () => {
+  let cancelled = false;
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(101));
+    },
+    cancel() {
+      cancelled = true;
+    }
+  });
+  const request = { headers: new Headers(), body: stream };
+  await assert.rejects(readBoundedJson(request, 100), /exceeds limit/);
+  assert.equal(cancelled, true);
+
+  await assert.rejects(readBoundedJson(requestFromBytes(Buffer.from("{}")), 0), /Invalid bounded JSON input/);
+  await assert.rejects(readBoundedJson(requestFromBytes(Buffer.from("{}")), 1.5), /Invalid bounded JSON input/);
 });
