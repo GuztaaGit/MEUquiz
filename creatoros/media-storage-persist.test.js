@@ -46,7 +46,9 @@ test('uploads to fixed private bucket then persists provenance metadata', async 
   assert.equal(log[1][0], 'metadata');
   assert.equal(result.record.id, 'asset-record');
   assert.equal(result.metadata.sha256, prepared.sha256);
-  assert.equal(result.metadata.rights, prepared.rights);
+  // Rights are intentionally copied into an immutable persistence snapshot.
+  assert.deepEqual(result.metadata.rights, prepared.rights);
+  assert.notEqual(result.metadata.rights, prepared.rights);
   assert.equal(log.length, 2);
 });
 
