@@ -8,7 +8,7 @@ export async function readBoundedJson(request, maxBytes = 64 * 1024) {
   const declared = request.headers.get("content-length");
   let declaredLength = null;
   if (declared !== null) {
-    if (!/^\\d+$/.test(declared)) throw new TypeError("Invalid Content-Length");
+    if (!/^\d+$/.test(declared)) throw new TypeError("Invalid Content-Length");
     declaredLength = Number(declared);
     if (!Number.isSafeInteger(declaredLength) || declaredLength > maxBytes) {
       throw new RangeError("JSON body exceeds limit");
