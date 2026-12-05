@@ -34,7 +34,7 @@ const assert = require("node:assert/strict");
       { title: "Fabricated", url: "https://fake.example/item", why_it_matters: "not grounded" }
     ],
     trends: [
-      { trend: "supported", source_url: "https://news.example/item" },
+      { trend: "supported", relevance: "Relevant", source_title: "Verified headline", source_url: "https://news.example/item" },
       { trend: "unsupported", source_url: "https://fake.example/item" }
     ]
   };
