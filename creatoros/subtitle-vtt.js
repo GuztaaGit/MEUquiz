@@ -26,7 +26,7 @@ function assertOptions(options) {
       normalized[key] = descriptor.value;
     }
     if (normalized.noOverlap !== undefined && typeof normalized.noOverlap !== 'boolean') {
-      throw new Error('noOverlap option must be a boolean');
+      throw new Error('WebVTT noOverlap option must be a boolean');
     }
     return normalized;
   } catch (error) {
