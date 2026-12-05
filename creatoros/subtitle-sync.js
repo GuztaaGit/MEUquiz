@@ -6,6 +6,9 @@
 
 const MAX_CUES = 10000;
 const MAX_TEXT_LENGTH = 2000;
+const MAX_GROUP_CHARS = 500;
+const MAX_GROUP_DURATION_MS = 600000;
+const MAX_GROUP_GAP_MS = 60000;
 
 function resolveMaxCues(options = {}) {
   const maxCues = options.maxCues ?? MAX_CUES;
@@ -23,11 +26,13 @@ function toMilliseconds(value) {
   const seconds = Number(match[3]);
   const millis = Number(match[4].padEnd(3, '0'));
   if (minutes > 59 || seconds > 59) throw new Error('timestamp component out of range');
-  return (((hours * 60 + minutes) * 60 + seconds) * 1000) + millis;
+  const totalMs = (((hours * 60 + minutes) * 60 + seconds) * 1000) + millis;
+  if (!Number.isSafeInteger(totalMs)) throw new Error('timestamp exceeds safe integer range');
+  return totalMs;
 }
 
 function formatTimestamp(ms) {
-  if (!Number.isFinite(ms) || !Number.isInteger(ms) || ms < 0) throw new Error('timestamp must be a non-negative integer');
+  if (!Number.isSafeInteger(ms) || ms < 0) throw new Error('timestamp must be a non-negative safe integer');
   const hours = Math.floor(ms / 3600000);
   const minutes = Math.floor((ms % 3600000) / 60000);
   const seconds = Math.floor((ms % 60000) / 1000);
@@ -43,7 +48,7 @@ function validateCues(cues, options = {}) {
   let previousEnd = -1;
   for (let i = 0; i < cues.length; i++) {
     const cue = cues[i];
-    if (!cue || !Number.isInteger(cue.startMs) || !Number.isInteger(cue.endMs) ||
+    if (!cue || !Number.isSafeInteger(cue.startMs) || !Number.isSafeInteger(cue.endMs) ||
         cue.startMs < 0 || cue.endMs <= cue.startMs) {
       errors.push(`cue ${i + 1} has invalid timing`);
       continue;
@@ -106,14 +111,17 @@ function shiftCues(cues, offsetMs, options = {}) {
 
 function groupTimedWords(words, options = {}) {
   if (!Array.isArray(words) || words.length > 200000) throw new Error('word segments are invalid or too large');
-  const maxChars = options.maxChars || 42;
-  const maxDurationMs = options.maxDurationMs || 5000;
+  const maxChars = options.maxChars ?? 42;
+  const maxDurationMs = options.maxDurationMs ?? 5000;
   const gapMs = options.maxGapMs ?? 900;
-  if (![maxChars, maxDurationMs, gapMs].every(Number.isInteger) || maxChars < 8 || maxDurationMs < 500 || gapMs < 0) {
+  if (![maxChars, maxDurationMs, gapMs].every(Number.isSafeInteger) ||
+      maxChars < 8 || maxChars > MAX_GROUP_CHARS ||
+      maxDurationMs < 500 || maxDurationMs > MAX_GROUP_DURATION_MS ||
+      gapMs < 0 || gapMs > MAX_GROUP_GAP_MS) {
     throw new Error('subtitle grouping options are invalid');
   }
   const normalized = words.map((word, index) => {
-    if (!word || typeof word.text !== 'string' || !word.text.trim() ||
+    if (!word || typeof word.text !== 'string' || !word.text.trim() || word.text.length > MAX_TEXT_LENGTH ||
         !Number.isFinite(word.start) || !Number.isFinite(word.end) || word.start < 0 || word.end <= word.start) {
       throw new Error(`word segment ${index + 1} is invalid`);
     }
