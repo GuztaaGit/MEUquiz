@@ -4,6 +4,16 @@ const assert = require("node:assert/strict");
   const { mergeEvidence, normalizeHttpsUrl } = await import("../supabase/functions/_shared/creatoros-evidence.mjs");
 
   assert.equal(normalizeHttpsUrl("https://example.com/article#section"), "https://example.com/article");
+  assert.equal(normalizeHttpsUrl("https://example.com./article"), "https://example.com./article");
+  assert.equal(normalizeHttpsUrl("https://user:pass@example.com/article"), null, "userinfo must not be retained in citations");
+  assert.equal(normalizeHttpsUrl("https://localhost/article"), null);
+  assert.equal(normalizeHttpsUrl("https://dev.localhost/article"), null);
+  assert.equal(normalizeHttpsUrl("https://service.internal/article"), null);
+  assert.equal(normalizeHttpsUrl("https://127.0.0.1/article"), null);
+  assert.equal(normalizeHttpsUrl("https://[::1]/article"), null);
+  assert.equal(normalizeHttpsUrl("https://example.com/article",), "https://example.com/article");
+  assert.equal(normalizeHttpsUrl("https://example.com/" + "x".repeat(2048)), null);
+  assert.equal(normalizeHttpsUrl({ toString: () => "https://example.com" }), null);
 
   const fabricated = {
     sources: [{ title: "Invented source", url: "https://fake.example/story", why_it_matters: "model claim" }],
