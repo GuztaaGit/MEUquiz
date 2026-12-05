@@ -8,13 +8,12 @@ export function normalizeHttpsUrl(value) {
     // DNS treats a trailing root dot as equivalent; canonicalize it so
     // local-host checks and evidence deduplication use the same hostname.
     const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
+    const specialUseSuffixes = [".localhost", ".local", ".internal", ".test", ".invalid", ".example", ".onion", ".arpa"];
     if (
       !hostname ||
+      !hostname.includes(".") ||
       hostname === "localhost" ||
-      hostname.endsWith(".localhost") ||
-      hostname.endsWith(".local") ||
-      hostname.endsWith(".internal") ||
-      hostname.endsWith(".test") ||
+      specialUseSuffixes.some((suffix) => hostname.endsWith(suffix)) ||
       hostname.includes(":") ||
       /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)
     ) return null;
