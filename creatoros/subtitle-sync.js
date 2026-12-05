@@ -102,6 +102,9 @@ function shiftCues(cues, offsetMs, options = {}) {
     // If the shift would move a cue before zero, clamp its start but retain
     // its full original duration rather than silently truncating the caption.
     const endMs = startMs + durationMs;
+    if (!Number.isSafeInteger(startMs) || !Number.isSafeInteger(endMs)) {
+      throw new Error('shifted cue exceeds safe integer range');
+    }
     return { ...cue, startMs, endMs };
   });
   const after = validateCues(shifted, options);
