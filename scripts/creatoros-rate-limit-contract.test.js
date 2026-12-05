@@ -7,14 +7,14 @@ const assert = require("node:assert/strict");
   const events = [];
   const reserve = () => reserveRateLimitSlot({
     insertTask: async () => {
-      const row = { id: String(rows.length + 1), status: "running" };
+      const row = { id: String(rows.length + 1), status: "running", task_type: "research_and_script" };
       rows.push(row);
       events.push("insert:" + row.id);
       return row;
     },
     countRecent: async () => {
       events.push("count");
-      return rows.length;
+      return rows.filter((row) => row.task_type === "research_and_script").length;
     },
     rejectTask: async (id, reason) => {
       const row = rows.find((item) => item.id === id);
