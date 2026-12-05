@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { toMilliseconds, formatTimestamp, validateCues, groupTimedWords } = require('./subtitle-sync');
+const { toMilliseconds, formatTimestamp, validateCues, groupTimedWords, shiftCues } = require('./subtitle-sync');
 
 test('subtitle timestamps must remain within JavaScript safe integer precision', () => {
   assert.throws(() => toMilliseconds('999999999999999999:00:00,000'), /safe integer range/);
@@ -32,4 +32,11 @@ test('zero maxGapMs splits words across any positive gap', () => {
   ];
   assert.equal(groupTimedWords(words, { maxGapMs: 0 }).length, 2);
   assert.equal(groupTimedWords(words, { maxGapMs: 100 }).length, 1);
+});
+
+test('subtitle shifts reject offsets outside safe integer precision', () => {
+  const cues = [{ startMs: 1000, endMs: 2000, text: 'safe' }];
+  assert.throws(() => shiftCues(cues, Number.MAX_SAFE_INTEGER + 1), /safe integer number of milliseconds/);
+  assert.throws(() => shiftCues(cues, Number.MAX_SAFE_INTEGER), /safe integer range/);
+  assert.deepEqual(cues, [{ startMs: 1000, endMs: 2000, text: 'safe' }]);
 });

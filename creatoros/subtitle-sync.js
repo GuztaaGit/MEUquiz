@@ -93,7 +93,7 @@ function serializeSrt(cues, options = {}) {
 }
 
 function shiftCues(cues, offsetMs, options = {}) {
-  if (!Number.isInteger(offsetMs)) throw new Error('offset must be an integer number of milliseconds');
+  if (!Number.isSafeInteger(offsetMs)) throw new Error('offset must be a safe integer number of milliseconds');
   const validation = validateCues(cues);
   if (!validation.valid) throw new Error(validation.errors.join('; '));
   const shifted = cues.map(cue => {
@@ -102,6 +102,9 @@ function shiftCues(cues, offsetMs, options = {}) {
     // If the shift would move a cue before zero, clamp its start but retain
     // its full original duration rather than silently truncating the caption.
     const endMs = startMs + durationMs;
+    if (!Number.isSafeInteger(startMs) || !Number.isSafeInteger(endMs)) {
+      throw new Error('shifted cue exceeds safe integer range');
+    }
     return { ...cue, startMs, endMs };
   });
   const after = validateCues(shifted, options);
