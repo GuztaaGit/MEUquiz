@@ -50,6 +50,30 @@ export function sanitizeModelSources(sources, limit = 12) {
 }
 
 /**
+ * Keep only bounded, plain-text trend records with canonical public HTTPS URLs.
+ * @param {unknown} trends
+ * @param {number} limit
+ */
+export function sanitizeModelTrends(trends, limit = 8) {
+  if (!Array.isArray(trends)) return [];
+  const max = Number.isInteger(limit) ? Math.max(0, Math.min(limit, 8)) : 8;
+  if (max === 0) return [];
+  const clean = [];
+  for (const item of trends) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const url = normalizeHttpsUrl(item.source_url);
+    if (!url) continue;
+    const trend = typeof item.trend === "string" ? item.trend.trim().slice(0, 300) : "";
+    const relevance = typeof item.relevance === "string" ? item.relevance.trim().slice(0, 600) : "";
+    if (!trend || !relevance) continue;
+    const sourceTitle = typeof item.source_title === "string" ? item.source_title.trim().slice(0, 300) : "";
+    clean.push({ trend, relevance, source_title: sourceTitle || url, source_url: url });
+    if (clean.length >= max) break;
+  }
+  return clean;
+}
+
+/**
  * Keep only URLs actually returned as Responses web-search citations.
  * @param {Record<string, any>} result
  * @param {Array<{title?: string, url?: string}>} citations
@@ -71,19 +95,8 @@ export function mergeEvidence(result, citations) {
       "Fonte efetivamente citada pela ferramenta de pesquisa."
   }));
 
-  result.trends = (Array.isArray(result.trends) ? result.trends : [])
-    .flatMap((trend) => {
-      if (!trend || typeof trend !== "object" || Array.isArray(trend)) return [];
-      const url = normalizeHttpsUrl(trend.source_url);
-      if (!url || !evidence.has(url)) return [];
-      return [{
-        trend: String(trend.trend ?? "").slice(0, 300),
-        relevance: String(trend.relevance ?? "").slice(0, 600),
-        source_title: String(trend.source_title ?? "").slice(0, 300),
-        source_url: url
-      }];
-    })
-    .slice(0, 8);
+  result.trends = sanitizeModelTrends(result.trends)
+    .filter((trend) => evidence.has(trend.source_url));
 
   result.evidence_status = verified.length ? "tool_citations_only" : "no_verified_web_citations";
   result.fact_check_notice = verified.length
