@@ -6,6 +6,9 @@
 
 const MAX_CUES = 10000;
 const MAX_TEXT_LENGTH = 2000;
+const MAX_GROUP_CHARS = 500;
+const MAX_GROUP_DURATION_MS = 600000;
+const MAX_GROUP_GAP_MS = 60000;
 
 function resolveMaxCues(options = {}) {
   const maxCues = options.maxCues ?? MAX_CUES;
@@ -111,11 +114,14 @@ function groupTimedWords(words, options = {}) {
   const maxChars = options.maxChars ?? 42;
   const maxDurationMs = options.maxDurationMs ?? 5000;
   const gapMs = options.maxGapMs ?? 900;
-  if (![maxChars, maxDurationMs, gapMs].every(Number.isInteger) || maxChars < 8 || maxDurationMs < 500 || gapMs < 0) {
+  if (![maxChars, maxDurationMs, gapMs].every(Number.isSafeInteger) ||
+      maxChars < 8 || maxChars > MAX_GROUP_CHARS ||
+      maxDurationMs < 500 || maxDurationMs > MAX_GROUP_DURATION_MS ||
+      gapMs < 0 || gapMs > MAX_GROUP_GAP_MS) {
     throw new Error('subtitle grouping options are invalid');
   }
   const normalized = words.map((word, index) => {
-    if (!word || typeof word.text !== 'string' || !word.text.trim() ||
+    if (!word || typeof word.text !== 'string' || !word.text.trim() || word.text.length > MAX_TEXT_LENGTH ||
         !Number.isFinite(word.start) || !Number.isFinite(word.end) || word.start < 0 || word.end <= word.start) {
       throw new Error(`word segment ${index + 1} is invalid`);
     }
