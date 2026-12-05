@@ -10,12 +10,18 @@ test("allows no-Origin server requests and local development", () => {
   assert.equal(isAllowedCreatorOSOrigin("http://localhost:5173"), true);
 });
 
-test("allows only exact explicitly configured browser origins", () => {
+test("allows only exact explicitly configured HTTPS browser origins", () => {
   assert.equal(isAllowedCreatorOSOrigin("https://creatoros.example.com", configured), true);
   assert.equal(isAllowedCreatorOSOrigin("https://creatoros-git-feature-user.vercel.app", configured), true);
   assert.equal(isAllowedCreatorOSOrigin("https://attacker.vercel.app", configured), false);
   assert.equal(isAllowedCreatorOSOrigin("https://creatoros.example.com.evil.test", configured), false);
   assert.equal(isAllowedCreatorOSOrigin("https://creatoros.example.com", []), false);
+});
+
+test("rejects insecure configured non-local origins", () => {
+  const insecure = ["http://creatoros.example.com"];
+  assert.equal(isAllowedCreatorOSOrigin("http://creatoros.example.com", insecure), false);
+  assert.equal(isAllowedCreatorOSOrigin("http://localhost:3000", insecure), true);
 });
 
 test("rejects malformed or non-origin URL shapes", () => {
