@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { mergeEvidence, normalizeHttpsUrl } from "../_shared/creatoros-evidence.mjs";
 import { readBoundedJson } from "../_shared/creatoros-bounded-json.mjs";
+import { reserveRateLimitSlot } from "../_shared/creatoros-rate-limit.mjs";
 
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -166,16 +167,40 @@ Deno.serve(async (req: Request) => {
   };
   const admin = createClient(SB_URL, SB_SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
   const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-  const recent = await admin.from("creatoros_tasks").select("id", { count: "exact", head: true })
-    .eq("owner_id", authData.user.id).eq("task_type", "research_and_script").gte("created_at", since);
-  if (recent.error) return reply({ error: "Não consegui verificar o limite de uso. Tente novamente." }, 500, origin);
-  if ((recent.count ?? 0) >= 3) return reply({ error: "Limite de segurança: até 3 pesquisas/roteiros a cada 10 minutos. Aguarde um pouco e tente novamente." }, 429, origin);
-
-  const task = await admin.from("creatoros_tasks").insert({
-    owner_id: authData.user.id, agent: "research-writer", task_type: "research_and_script",
-    status: "running", prompt
-  }).select("id").single();
-  if (task.error) return reply({ error: "Falha ao registrar tarefa no banco." }, 500, origin);
+  let reservation;
+  try {
+    reservation = await reserveRateLimitSlot({
+      insertTask: async () => {
+        const { data, error } = await admin.from("creatoros_tasks").insert({
+          owner_id: authData.user.id, agent: "research-writer", task_type: "research_and_script",
+          status: "running", prompt
+        }).select("id").single();
+        if (error) throw error;
+        return data;
+      },
+      countRecent: async () => {
+        const recent = await admin.from("creatoros_tasks").select("id", { count: "exact", head: true })
+          .eq("owner_id", authData.user.id).eq("task_type", "research_and_script").gte("created_at", since);
+        if (recent.error) throw recent.error;
+        return recent.count;
+      },
+      rejectTask: async (taskId, reason) => {
+        const update = await admin.from("creatoros_tasks").update({
+          status: "failed",
+          output: { error: reason === "rate_limited" ? "Limite de uso excedido." : "Falha ao verificar limite de uso." },
+          updated_at: new Date().toISOString()
+        }).eq("id", taskId);
+        if (update.error) throw update.error;
+      },
+      limit: 3
+    });
+  } catch {
+    return reply({ error: "Não consegui reservar a tarefa ou verificar o limite de uso. Tente novamente." }, 500, origin);
+  }
+  if (!reservation.allowed) {
+    return reply({ error: "Limite de segurança: até 3 pesquisas/roteiros a cada 10 minutos. Aguarde um pouco e tente novamente." }, 429, origin);
+  }
+  const task = { data: { id: reservation.taskId } };
   const run = await admin.from("creatoros_agent_runs").insert({
     owner_id: authData.user.id, agent_name: "Research & Writer", action: "research_and_script",
     status: "running", details: { task_id: task.data.id, ...settings }
