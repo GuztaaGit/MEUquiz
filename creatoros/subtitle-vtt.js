@@ -7,7 +7,32 @@ function assertOptions(options) {
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
     throw new Error('WebVTT options must be an object');
   }
-  return options;
+  try {
+    const prototype = Object.getPrototypeOf(options);
+    if (prototype !== Object.prototype && prototype !== null) {
+      throw new Error('WebVTT options must be a plain object');
+    }
+    const descriptors = Object.getOwnPropertyDescriptors(options);
+    const keys = Reflect.ownKeys(descriptors);
+    if (keys.some(key => typeof key !== 'string' || !['maxCues', 'noOverlap'].includes(key))) {
+      throw new Error('WebVTT options contain an unsupported key');
+    }
+    const normalized = {};
+    for (const key of keys) {
+      const descriptor = descriptors[key];
+      if (!Object.prototype.hasOwnProperty.call(descriptor, 'value')) {
+        throw new Error('WebVTT options must not contain accessor properties');
+      }
+      normalized[key] = descriptor.value;
+    }
+    if (normalized.noOverlap !== undefined && typeof normalized.noOverlap !== 'boolean') {
+      throw new Error('noOverlap option must be a boolean');
+    }
+    return normalized;
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('WebVTT options')) throw error;
+    throw new Error('WebVTT options could not be safely inspected');
+  }
 }
 
 function parseVttTimestamp(value) {
@@ -47,12 +72,12 @@ function parseVtt(input, options = {}) {
     const lines = block.split('\n');
     const timingIndex = lines[0].includes('-->') ? 0 : 1;
     if (timingIndex >= lines.length || (timingIndex === 1 && (!lines[0].trim() || lines[0].includes('-->')))) {
-      throw new Error(`cue ${index + 1} has invalid WebVTT structure`);
+      throw new Error('cue ' + (index + 1) + ' has invalid WebVTT structure');
     }
     const timing = /^\s*(\d{2,}:\d{2}:\d{2}\.\d{1,3}|\d{2,}:\d{2}\.\d{1,3})\s*-->\s*(\d{2,}:\d{2}:\d{2}\.\d{1,3}|\d{2,}:\d{2}\.\d{1,3})(?:[ \t]+[^\r\n]*)?\s*$/.exec(lines[timingIndex]);
-    if (!timing) throw new Error(`cue ${index + 1} has malformed WebVTT timing`);
+    if (!timing) throw new Error('cue ' + (index + 1) + ' has malformed WebVTT timing');
     const textLines = lines.slice(timingIndex + 1);
-    if (!textLines.length || textLines.some(line => line.includes('-->'))) throw new Error(`cue ${index + 1} has invalid text`);
+    if (!textLines.length || textLines.some(line => line.includes('-->'))) throw new Error('cue ' + (index + 1) + ' has invalid text');
     return { index: index + 1, startMs: parseVttTimestamp(timing[1]), endMs: parseVttTimestamp(timing[2]), text: textLines.join('\n').trim() };
   });
   const validation = validateCues(cues, options);
@@ -64,8 +89,8 @@ function serializeVtt(cues, options = {}) {
   options = assertOptions(options);
   const validation = validateCues(cues, options);
   if (!validation.valid) throw new Error(validation.errors.join('; '));
-  const body = cues.map((cue, index) => `${index + 1}\n${formatVttTimestamp(cue.startMs)} --> ${formatVttTimestamp(cue.endMs)}\n${cue.text.trim().replace(/[\r\n]+/g, ' ')}`).join('\n\n');
-  return `WEBVTT\n\n${body}${cues.length ? '\n' : ''}`;
+  const body = cues.map((cue, index) => (index + 1) + '\n' + formatVttTimestamp(cue.startMs) + ' --> ' + formatVttTimestamp(cue.endMs) + '\n' + cue.text.trim().replace(/[\r\n]+/g, ' ')).join('\n\n');
+  return 'WEBVTT\n\n' + body + (cues.length ? '\n' : '');
 }
 
 module.exports = { parseVttTimestamp, formatVttTimestamp, parseVtt, serializeVtt };
