@@ -23,11 +23,13 @@ function toMilliseconds(value) {
   const seconds = Number(match[3]);
   const millis = Number(match[4].padEnd(3, '0'));
   if (minutes > 59 || seconds > 59) throw new Error('timestamp component out of range');
-  return (((hours * 60 + minutes) * 60 + seconds) * 1000) + millis;
+  const totalMs = (((hours * 60 + minutes) * 60 + seconds) * 1000) + millis;
+  if (!Number.isSafeInteger(totalMs)) throw new Error('timestamp exceeds safe integer range');
+  return totalMs;
 }
 
 function formatTimestamp(ms) {
-  if (!Number.isFinite(ms) || !Number.isInteger(ms) || ms < 0) throw new Error('timestamp must be a non-negative integer');
+  if (!Number.isSafeInteger(ms) || ms < 0) throw new Error('timestamp must be a non-negative safe integer');
   const hours = Math.floor(ms / 3600000);
   const minutes = Math.floor((ms % 3600000) / 60000);
   const seconds = Math.floor((ms % 60000) / 1000);
@@ -43,7 +45,7 @@ function validateCues(cues, options = {}) {
   let previousEnd = -1;
   for (let i = 0; i < cues.length; i++) {
     const cue = cues[i];
-    if (!cue || !Number.isInteger(cue.startMs) || !Number.isInteger(cue.endMs) ||
+    if (!cue || !Number.isSafeInteger(cue.startMs) || !Number.isSafeInteger(cue.endMs) ||
         cue.startMs < 0 || cue.endMs <= cue.startMs) {
       errors.push(`cue ${i + 1} has invalid timing`);
       continue;
@@ -106,8 +108,8 @@ function shiftCues(cues, offsetMs, options = {}) {
 
 function groupTimedWords(words, options = {}) {
   if (!Array.isArray(words) || words.length > 200000) throw new Error('word segments are invalid or too large');
-  const maxChars = options.maxChars || 42;
-  const maxDurationMs = options.maxDurationMs || 5000;
+  const maxChars = options.maxChars ?? 42;
+  const maxDurationMs = options.maxDurationMs ?? 5000;
   const gapMs = options.maxGapMs ?? 900;
   if (![maxChars, maxDurationMs, gapMs].every(Number.isInteger) || maxChars < 8 || maxDurationMs < 500 || gapMs < 0) {
     throw new Error('subtitle grouping options are invalid');
