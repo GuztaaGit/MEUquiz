@@ -30,7 +30,7 @@ function assertOptions(options) {
     }
     return normalized;
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith('WebVTT options')) throw error;
+    if (error instanceof Error && error.message.startsWith('WebVTT ')) throw error;
     throw new Error('WebVTT options could not be safely inspected');
   }
 }
