@@ -36,6 +36,7 @@ export function normalizeHttpsUrl(value) {
 export function sanitizeModelSources(sources, limit = 12) {
   if (!Array.isArray(sources)) return [];
   const max = Number.isInteger(limit) ? Math.max(0, Math.min(limit, 12)) : 12;
+  if (max === 0) return [];
   const clean = [];
   for (const source of sources) {
     if (!source || typeof source !== "object" || Array.isArray(source)) continue;
