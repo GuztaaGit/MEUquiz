@@ -187,6 +187,7 @@ Deno.serve(async (req: Request) => {
       rejectTask: async (taskId, reason) => {
         const update = await admin.from("creatoros_tasks").update({
           status: "failed",
+          task_type: reason === "rate_limited" ? "rate_limit_rejected" : "rate_limit_check_failed",
           output: { error: reason === "rate_limited" ? "Limite de uso excedido." : "Falha ao verificar limite de uso." },
           updated_at: new Date().toISOString()
         }).eq("id", taskId);
