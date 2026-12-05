@@ -1,0 +1,43 @@
+const assert = require("node:assert/strict");
+
+(async () => {
+  const { mergeEvidence, normalizeHttpsUrl } = await import("../supabase/functions/_shared/creatoros-evidence.mjs");
+
+  assert.equal(normalizeHttpsUrl("https://example.com/article#section"), "https://example.com/article");
+
+  const fabricated = {
+    sources: [{ title: "Invented source", url: "https://fake.example/story", why_it_matters: "model claim" }],
+    trends: [{ trend: "unsupported", source_url: "https://fake.example/story" }]
+  };
+  mergeEvidence(fabricated, []);
+  assert.deepEqual(fabricated.sources, [], "model-provided sources must not become evidence");
+  assert.deepEqual(fabricated.trends, [], "trends without tool citations must be discarded");
+  assert.equal(fabricated.evidence_status, "no_verified_web_citations");
+
+  const cited = {
+    sources: [
+      { title: "Model title", url: "https://news.example/item#frag", why_it_matters: "relevant" },
+      { title: "Fabricated", url: "https://fake.example/item", why_it_matters: "not grounded" }
+    ],
+    trends: [
+      { trend: "supported", source_url: "https://news.example/item" },
+      { trend: "unsupported", source_url: "https://fake.example/item" }
+    ]
+  };
+  mergeEvidence(cited, [{ title: "Verified headline", url: "https://news.example/item#frag" }]);
+  assert.equal(cited.sources.length, 1);
+  assert.equal(cited.sources[0].title, "Verified headline");
+  assert.equal(cited.sources[0].url, "https://news.example/item");
+  assert.equal(cited.trends.length, 1);
+  assert.equal(cited.trends[0].trend, "supported");
+  assert.equal(cited.evidence_status, "tool_citations_only");
+
+  const invalid = { sources: [{ url: "javascript:alert(1)" }], trends: [] };
+  mergeEvidence(invalid, [{ title: "Bad scheme", url: "javascript:alert(1)" }]);
+  assert.deepEqual(invalid.sources, [], "non-HTTPS citation URLs must be rejected");
+
+  console.log("CreatorOS evidence contract tests: OK");
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
