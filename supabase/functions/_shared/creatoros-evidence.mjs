@@ -5,8 +5,11 @@ export function normalizeHttpsUrl(value) {
     const url = new URL(value);
     if (url.protocol !== "https:" || url.username || url.password) return null;
 
+    // DNS treats a trailing root dot as equivalent; canonicalize it so
+    // local-host checks and evidence deduplication use the same hostname.
     const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
     if (
+      !hostname ||
       hostname === "localhost" ||
       hostname.endsWith(".localhost") ||
       hostname.endsWith(".local") ||
@@ -16,6 +19,7 @@ export function normalizeHttpsUrl(value) {
       /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)
     ) return null;
 
+    url.hostname = hostname;
     url.hash = "";
     return url.toString();
   } catch {
