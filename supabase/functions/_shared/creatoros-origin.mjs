@@ -6,6 +6,7 @@ const LOCAL_DEV_ORIGINS = new Set([
 /**
  * CORS origin policy for CreatorOS. Preview origins must be explicitly listed
  * in CREATOROS_ALLOWED_ORIGINS; accepting every *.vercel.app origin is unsafe.
+ * Configured non-local browser origins must use HTTPS.
  */
 export function isAllowedCreatorOSOrigin(origin, configuredOrigins = []) {
   if (origin === "") return true; // non-browser clients do not send Origin
@@ -18,7 +19,7 @@ export function isAllowedCreatorOSOrigin(origin, configuredOrigins = []) {
   } catch {
     return false;
   }
-  if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") ||
+  if (parsed.protocol !== "https:" ||
       parsed.origin !== origin || parsed.username || parsed.password ||
       parsed.pathname !== "/" || parsed.search || parsed.hash) {
     return false;
