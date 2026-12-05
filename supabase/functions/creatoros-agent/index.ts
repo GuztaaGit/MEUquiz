@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { mergeEvidence, normalizeHttpsUrl, sanitizeModelSources } from "../_shared/creatoros-evidence.mjs";
+import { mergeEvidence, normalizeHttpsUrl, sanitizeModelSources, sanitizeModelTrends } from "../_shared/creatoros-evidence.mjs";
 import { readBoundedJson } from "../_shared/creatoros-bounded-json.mjs";
 import { reserveRateLimitSlot } from "../_shared/creatoros-rate-limit.mjs";
 import { isAllowedCreatorOSOrigin } from "../_shared/creatoros-origin.mjs";
@@ -126,9 +126,7 @@ function validateResult(result: any) {
     }
   }
   result.sources = sanitizeModelSources(result.sources);
-  result.trends = (Array.isArray(result.trends) ? result.trends : []).filter((trend: any) =>
-    normalizeHttpsUrl(trend?.source_url) !== null
-  ).slice(0, 8);
+  result.trends = sanitizeModelTrends(result.trends);
   result.hashtags = (Array.isArray(result.hashtags) ? result.hashtags : []).slice(0, 20);
   result.production_notes = (Array.isArray(result.production_notes) ? result.production_notes : []).slice(0, 15);
   result.caption = String(result.caption ?? "").slice(0, 3000);
