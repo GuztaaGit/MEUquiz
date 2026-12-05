@@ -27,7 +27,9 @@ function parseVtt(input, options = {}) {
   if (typeof input !== 'string' || input.length > MAX_INPUT_LENGTH) throw new Error('WebVTT input is invalid or too large');
   const normalized = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   if (!/^WEBVTT(?:[ \t].*)?\n/.test(normalized)) throw new Error('WebVTT header is missing or malformed');
-  const headerEnd = normalized.search(/\n[ \t]*\n/);\n  if (headerEnd < 0) throw new Error('WebVTT header section is not terminated');\n  const body = normalized.slice(headerEnd).replace(/^\n[ \t]*\n/, '');
+  const headerEnd = normalized.search(/\n[ \t]*\n/);
+  if (headerEnd < 0) throw new Error('WebVTT header section is not terminated');
+  const body = normalized.slice(headerEnd).replace(/^\n[ \t]*\n/, '');
   const blocks = body.trim().split(/\n[ \t]*\n/).filter(Boolean);
   const maxCues = options.maxCues ?? 10000;
   if (!Number.isInteger(maxCues) || maxCues < 0 || maxCues > 10000) throw new Error('maxCues option is invalid');
