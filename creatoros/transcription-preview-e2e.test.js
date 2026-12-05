@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { normalizeWhisperTranscript } = require('./transcription-adapter');
-const { serializeSrt, parseSrt } = require('./subtitle-sync');
+const { serializeSrt, parseSrt, validateCues } = require('./subtitle-sync');
 const { renderSubtitlePreview } = require('./subtitle-preview');
 
 test('local Whisper transcript survives SRT round-trip and renders hostile text as inert preview markup', () => {
@@ -28,4 +28,14 @@ test('local Whisper transcript survives SRT round-trip and renders hostile text 
   assert.match(preview, /aria-current="true"/);
   assert.match(preview, /Hello &lt;img src=x onerror=alert\(1\)&gt; &amp; goodbye\./);
   assert.doesNotMatch(preview, /<img src=x onerror=alert\(1\)>/);
+});
+
+
+test('subtitle cue limit treats zero as a valid hard limit', () => {
+  const cue = { startMs: 0, endMs: 1000, text: 'One caption.' };
+  assert.equal(validateCues([], { maxCues: 0 }).valid, true);
+  assert.equal(validateCues([cue], { maxCues: 0 }).valid, false);
+  assert.throws(() => parseSrt(serializeSrt([cue]), { maxCues: 0 }), /too many subtitle cues/);
+  assert.doesNotThrow(() => parseSrt('', { maxCues: 0 }));
+  assert.throws(() => validateCues([], { maxCues: -1 }), /maxCues option is invalid/);
 });
