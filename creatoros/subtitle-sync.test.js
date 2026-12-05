@@ -54,3 +54,21 @@ test('word grouping rejects malformed segments and invalid limits', () => {
   assert.throws(() => groupTimedWords([{text:'bad',start:1,end:0.5}]), /invalid/);
   assert.throws(() => groupTimedWords([], {maxChars:3}), /invalid/);
 });
+
+test('SRT serializer flattens multiline cue text to preserve block boundaries', () => {
+  const cues = [{ startMs: 0, endMs: 1000, text: 'First line\n\nSecond line' }];
+  const serialized = serializeSrt(cues);
+  const parsed = parseSrt(serialized);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].text, 'First line  Second line');
+});
+
+test('SRT parser rejects timing lines hidden after cue text', () => {
+  const injected = '1\n00:00:00,000 --> 00:00:01,000\nCaption\n00:00:02,000 --> 00:00:03,000\nInjected';
+  assert.throws(() => parseSrt(injected), /timing delimiter/);
+});
+
+test('SRT parser rejects misplaced timing lines and serializer rejects delimiter text', () => {
+  assert.throws(() => parseSrt('Caption\n00:00:00,000 --> 00:00:01,000\nText'), /invalid SRT structure/);
+  assert.throws(() => serializeSrt([{ startMs: 0, endMs: 1000, text: 'literal --> delimiter' }]), /invalid text/);
+});
