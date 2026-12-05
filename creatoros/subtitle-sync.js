@@ -93,7 +93,7 @@ function serializeSrt(cues, options = {}) {
 }
 
 function shiftCues(cues, offsetMs, options = {}) {
-  if (!Number.isInteger(offsetMs)) throw new Error('offset must be an integer number of milliseconds');
+  if (!Number.isSafeInteger(offsetMs)) throw new Error('offset must be a safe integer number of milliseconds');
   const validation = validateCues(cues);
   if (!validation.valid) throw new Error(validation.errors.join('; '));
   const shifted = cues.map(cue => {
