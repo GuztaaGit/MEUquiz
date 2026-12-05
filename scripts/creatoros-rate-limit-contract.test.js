@@ -76,6 +76,31 @@ const assert = require("node:assert/strict");
   assert.ok(parallelOutcomes.every((item) => item.allowed || typeof item.taskId === "string"),
     "every rejected parallel request must retain a tracked reservation");
 
+  // Reject impossible counts and invalid reservation IDs before admitting work.
+  let zeroCountRejected = false;
+  await assert.rejects(() => reserveRateLimitSlot({
+    insertTask: async () => ({ id: "zero-count" }),
+    countRecent: async () => 0,
+    rejectTask: async (id, reason) => {
+      zeroCountRejected = id === "zero-count" && reason === "rate_limit_check_failed";
+    }
+  }), /count unavailable/);
+  assert.equal(zeroCountRejected, true, "a count below the current reservation must fail closed");
+
+  let insertedForInvalidLimit = false;
+  await assert.rejects(() => reserveRateLimitSlot({
+    insertTask: async () => { insertedForInvalidLimit = true; return { id: "invalid-limit" }; },
+    countRecent: async () => 1,
+    rejectTask: async () => {},
+    limit: 0
+  }), /Invalid rate limit/);
+  assert.equal(insertedForInvalidLimit, false, "invalid configuration must be rejected before creating a task");
+
+  await assert.rejects(() => reserveRateLimitSlot({
+    insertTask: async () => ({ id: "" }),
+    countRecent: async () => 1,
+    rejectTask: async () => {}
+  }), /reservation failed/);
   console.log("CreatorOS rate-limit reservation tests: OK");
 })().catch((error) => {
   console.error(error);
