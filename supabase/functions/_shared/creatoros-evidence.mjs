@@ -28,6 +28,28 @@ export function normalizeHttpsUrl(value) {
 }
 
 /**
+ * Bound and canonicalize model-suggested sources before evidence matching.
+ * Only public HTTPS URLs survive; never coerce arbitrary values into URLs.
+ * @param {unknown} sources
+ * @param {number} limit
+ */
+export function sanitizeModelSources(sources, limit = 12) {
+  if (!Array.isArray(sources)) return [];
+  const max = Number.isInteger(limit) ? Math.max(0, Math.min(limit, 12)) : 12;
+  const clean = [];
+  for (const source of sources) {
+    if (!source || typeof source !== "object" || Array.isArray(source)) continue;
+    const url = normalizeHttpsUrl(source.url);
+    if (!url) continue;
+    const title = typeof source.title === "string" ? source.title.trim().slice(0, 300) : "";
+    const why = typeof source.why_it_matters === "string" ? source.why_it_matters.trim().slice(0, 600) : "";
+    clean.push({ title: title || url, url, why_it_matters: why });
+    if (clean.length >= max) break;
+  }
+  return clean;
+}
+
+/**
  * Keep only URLs actually returned as Responses web-search citations.
  * @param {Record<string, any>} result
  * @param {Array<{title?: string, url?: string}>} citations
@@ -40,7 +62,7 @@ export function mergeEvidence(result, citations) {
   }
 
   const verified = [...evidence.values()];
-  const modelSources = Array.isArray(result.sources) ? result.sources : [];
+  const modelSources = sanitizeModelSources(result.sources);
   result.sources = verified.slice(0, 12).map((source) => ({
     title: source.title,
     url: source.url,
@@ -50,9 +72,16 @@ export function mergeEvidence(result, citations) {
   }));
 
   result.trends = (Array.isArray(result.trends) ? result.trends : [])
-    .filter((trend) => {
-      const url = normalizeHttpsUrl(trend?.source_url);
-      return url && evidence.has(url);
+    .flatMap((trend) => {
+      if (!trend || typeof trend !== "object" || Array.isArray(trend)) return [];
+      const url = normalizeHttpsUrl(trend.source_url);
+      if (!url || !evidence.has(url)) return [];
+      return [{
+        trend: String(trend.trend ?? "").slice(0, 300),
+        relevance: String(trend.relevance ?? "").slice(0, 600),
+        source_title: String(trend.source_title ?? "").slice(0, 300),
+        source_url: url
+      }];
     })
     .slice(0, 8);
 
