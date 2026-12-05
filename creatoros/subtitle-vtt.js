@@ -3,6 +3,13 @@
 const { validateCues, toMilliseconds, formatTimestamp } = require('./subtitle-sync');
 const MAX_INPUT_LENGTH = 20_000_000;
 
+function assertOptions(options) {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) {
+    throw new Error('WebVTT options must be an object');
+  }
+  return options;
+}
+
 function parseVttTimestamp(value) {
   const timestamp = String(value).trim();
   if (/^\d{2,}:\d{2}:\d{2}\.\d{1,3}$/.test(timestamp)) {
@@ -24,6 +31,7 @@ function formatVttTimestamp(ms) {
 }
 
 function parseVtt(input, options = {}) {
+  options = assertOptions(options);
   if (typeof input !== 'string' || input.length > MAX_INPUT_LENGTH) throw new Error('WebVTT input is invalid or too large');
   const normalized = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   if (!/^WEBVTT(?:[ \t].*)?\n/.test(normalized)) throw new Error('WebVTT header is missing or malformed');
@@ -53,6 +61,7 @@ function parseVtt(input, options = {}) {
 }
 
 function serializeVtt(cues, options = {}) {
+  options = assertOptions(options);
   const validation = validateCues(cues, options);
   if (!validation.valid) throw new Error(validation.errors.join('; '));
   const body = cues.map((cue, index) => `${index + 1}\n${formatVttTimestamp(cue.startMs)} --> ${formatVttTimestamp(cue.endMs)}\n${cue.text.trim().replace(/[\r\n]+/g, ' ')}`).join('\n\n');
