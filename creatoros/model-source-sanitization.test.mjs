@@ -92,3 +92,16 @@ test("evidence merge never coerces object-valued trend text into strings", () =>
     source_url: "https://example.org/story"
   }]);
 });
+
+
+test("trend sanitizer deduplicates canonical source and case-insensitive trend text before applying cap", () => {
+  const trends = sanitizeModelTrends([
+    { trend: "Unique A", relevance: "first", source_url: "https://example.org./story#one" },
+    { trend: " unique a ", relevance: "duplicate", source_url: "https://example.org/story#two" },
+    { trend: "Unique B", relevance: "second", source_url: "https://example.org/story" },
+    { trend: "Unique C", relevance: "third", source_url: "https://example.org/story" }
+  ], 3);
+
+  assert.deepEqual(trends.map((item) => item.trend), ["Unique A", "Unique B", "Unique C"]);
+  assert.equal(trends.length, 3);
+});
