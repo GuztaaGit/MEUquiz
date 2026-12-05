@@ -7,6 +7,14 @@
 const MAX_CUES = 10000;
 const MAX_TEXT_LENGTH = 2000;
 
+function resolveMaxCues(options = {}) {
+  const maxCues = options.maxCues ?? MAX_CUES;
+  if (!Number.isInteger(maxCues) || maxCues < 0 || maxCues > MAX_CUES) {
+    throw new Error('maxCues option is invalid');
+  }
+  return maxCues;
+}
+
 function toMilliseconds(value) {
   const match = /^(\d{2,}):(\d{2}):(\d{2})[,.](\d{1,3})$/.exec(String(value).trim());
   if (!match) throw new Error('invalid subtitle timestamp');
@@ -30,7 +38,7 @@ function formatTimestamp(ms) {
 function validateCues(cues, options = {}) {
   const errors = [];
   if (!Array.isArray(cues)) return { valid: false, errors: ['cues must be an array'] };
-  if (cues.length > (options.maxCues || MAX_CUES)) errors.push('too many subtitle cues');
+  if (cues.length > resolveMaxCues(options)) errors.push('too many subtitle cues');
   let previousStart = -1;
   let previousEnd = -1;
   for (let i = 0; i < cues.length; i++) {
@@ -54,7 +62,7 @@ function validateCues(cues, options = {}) {
 function parseSrt(input, options = {}) {
   if (typeof input !== 'string' || input.length > 20_000_000) throw new Error('SRT input is invalid or too large');
   const blocks = input.replace(/^\uFEFF/, '').trim().split(/\r?\n\s*\r?\n/).filter(Boolean);
-  if (blocks.length > (options.maxCues || MAX_CUES)) throw new Error('too many subtitle cues');
+  if (blocks.length > resolveMaxCues(options)) throw new Error('too many subtitle cues');
   const cues = blocks.map((block, index) => {
     const lines = block.split(/\r?\n/);
     let timingIndex = lines.findIndex(line => line.includes('-->'));
