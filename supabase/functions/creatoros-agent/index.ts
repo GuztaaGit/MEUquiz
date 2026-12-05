@@ -184,7 +184,7 @@ Deno.serve(async (req: Request) => {
         if (recent.error) throw recent.error;
         return recent.count;
       },
-      rejectTask: async (taskId, reason) => {
+      rejectTask: async (taskId: string, reason: "rate_limited" | "rate_limit_check_failed") => {
         const update = await admin.from("creatoros_tasks").update({
           status: "failed",
           task_type: reason === "rate_limited" ? "rate_limit_rejected" : "rate_limit_check_failed",
@@ -207,7 +207,7 @@ Deno.serve(async (req: Request) => {
     status: "running", details: { task_id: task.data.id, ...settings }
   }).select("id").single();
   if (run.error) {
-    await admin.from("creatoros_tasks").update({ status: "failed", output: { error: "Falha ao registrar execução." }, updated_at: new Date().toISOString() }).eq("id", task.data.id);
+    await admin.from("creatoros_tasks").update({ status: "failed", task_type: "agent_run_insert_failed", output: { error: "Falha ao registrar execução." }, updated_at: new Date().toISOString() }).eq("id", task.data.id);
     return reply({ error: "Falha ao registrar execução do agente." }, 500, origin);
   }
   const runId = run.data.id;
