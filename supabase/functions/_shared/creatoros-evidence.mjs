@@ -59,6 +59,7 @@ export function sanitizeModelTrends(trends, limit = 8) {
   const max = Number.isInteger(limit) ? Math.max(0, Math.min(limit, 8)) : 8;
   if (max === 0) return [];
   const clean = [];
+  const seen = new Set();
   for (const item of trends) {
     if (!item || typeof item !== "object" || Array.isArray(item)) continue;
     const url = normalizeHttpsUrl(item.source_url);
@@ -66,6 +67,13 @@ export function sanitizeModelTrends(trends, limit = 8) {
     const trend = typeof item.trend === "string" ? item.trend.trim().slice(0, 300) : "";
     const relevance = typeof item.relevance === "string" ? item.relevance.trim().slice(0, 600) : "";
     if (!trend || !relevance) continue;
+
+    // Deduplicate after URL and text normalization. Otherwise repeated model
+    // records can crowd out distinct evidence-backed trends at the 8-item cap.
+    const key = `${url}\n${trend.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
     const sourceTitle = typeof item.source_title === "string" ? item.source_title.trim().slice(0, 300) : "";
     clean.push({ trend, relevance, source_title: sourceTitle || url, source_url: url });
     if (clean.length >= max) break;
