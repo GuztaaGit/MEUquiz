@@ -19,6 +19,7 @@ const assert = require("node:assert/strict");
     rejectTask: async (id, reason) => {
       const row = rows.find((item) => item.id === id);
       row.status = "failed";
+      row.task_type = reason === "rate_limited" ? "rate_limit_rejected" : "rate_limit_check_failed";
       row.reason = reason;
       rejected.push(id);
     },
