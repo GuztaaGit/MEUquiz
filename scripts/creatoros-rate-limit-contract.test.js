@@ -50,6 +50,32 @@ const assert = require("node:assert/strict");
     rejectTask: async () => {}
   }), /count unavailable/);
 
+  // Concurrent requests must fail closed when every reservation is visible in the
+  // same count snapshot. This protects against allowing more than the configured
+  // limit even when requests race; global atomic fairness requires a DB transaction.
+  const concurrentRows = [];
+  const concurrent = () => reserveRateLimitSlot({
+    insertTask: async () => {
+      const row = { id: "parallel-" + (concurrentRows.length + 1), task_type: "research_and_script" };
+      concurrentRows.push(row);
+      return row;
+    },
+    countRecent: async () => {
+      await Promise.resolve();
+      return concurrentRows.filter((row) => row.task_type === "research_and_script").length;
+    },
+    rejectTask: async (id, reason) => {
+      const row = concurrentRows.find((item) => item.id === id);
+      row.task_type = reason === "rate_limited" ? "rate_limit_rejected" : "rate_limit_check_failed";
+    },
+    limit: 3
+  });
+  const parallelOutcomes = await Promise.all(Array.from({ length: 8 }, concurrent));
+  assert.ok(parallelOutcomes.filter((item) => item.allowed).length <= 3,
+    "parallel reservations must never admit more than the configured limit");
+  assert.ok(parallelOutcomes.every((item) => item.allowed || typeof item.taskId === "string"),
+    "every rejected parallel request must retain a tracked reservation");
+
   console.log("CreatorOS rate-limit reservation tests: OK");
 })().catch((error) => {
   console.error(error);
