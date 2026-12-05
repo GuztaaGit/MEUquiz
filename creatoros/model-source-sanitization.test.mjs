@@ -11,7 +11,7 @@ test("model sources are canonicalized, bounded, and filtered through public HTTP
     { title: "Local host", url: "https://localhost/private" },
     { title: "Single-label intranet host", url: "https://metadata/latest" },
     { title: "Single-label router host", url: "https://router/admin" },
-    { title: "Reserved example TLD", url: "https://host.example/report" },
+    { title: "Reserved invalid TLD", url: "https://host.invalid/report" },
     { title: "Reserved onion TLD", url: "https://hidden.onion/report" },
     { title: "IP literal", url: "https://169.254.169.254/latest/meta-data/" },
     { title: "Credential URL", url: "https://user:pass@example.org/report" }
