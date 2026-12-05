@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sanitizeModelSources, mergeEvidence } from "../supabase/functions/_shared/creatoros-evidence.mjs";
+import { sanitizeModelSources, sanitizeModelTrends, mergeEvidence } from "../supabase/functions/_shared/creatoros-evidence.mjs";
 
 test("model sources are canonicalized, bounded, and filtered through public HTTPS policy", () => {
   const sources = sanitizeModelSources([
@@ -57,4 +57,51 @@ test("evidence merge canonicalizes trend URLs and keeps only tool-cited sources"
     source_title: "Source",
     source_url: "https://example.org/report"
   }]);
+});
+
+test("trend sanitizer canonicalizes URLs, rejects non-string fields, and bounds output", () => {
+  const trends = sanitizeModelTrends([
+    null,
+    { trend: { text: "injected" }, relevance: "why", source_url: "https://example.org/a" },
+    { trend: "missing relevance", relevance: {}, source_url: "https://example.org/b" },
+    { trend: "  Verified trend  ", relevance: "  " + "R".repeat(700) + "  ", source_title: "  " + "T".repeat(400) + "  ", source_url: "https://example.org./story#fragment" },
+    ...Array.from({ length: 12 }, (_, index) => ({ trend: "Trend " + index, relevance: "Relevant", source_url: "https://source" + index + ".example.org/" }))
+  ]);
+  assert.equal(trends.length, 8);
+  assert.equal(trends[0].trend, "Verified trend");
+  assert.equal(trends[0].source_url, "https://example.org/story");
+  assert.equal(trends[0].relevance.length, 600);
+  assert.equal(trends[0].source_title.length, 300);
+  assert.ok(trends.every((item) => typeof item.trend === "string" && typeof item.relevance === "string"));
+  assert.deepEqual(sanitizeModelTrends(trends, 0), []);
+});
+
+test("evidence merge never coerces object-valued trend text into strings", () => {
+  const result = {
+    sources: [],
+    trends: [
+      { trend: { toString: "unsafe" }, relevance: "Relevant", source_url: "https://example.org/story" },
+      { trend: "Verified", relevance: "Relevant", source_url: "https://example.org/story" }
+    ]
+  };
+  mergeEvidence(result, [{ title: "Story", url: "https://example.org/story" }]);
+  assert.deepEqual(result.trends, [{
+    trend: "Verified",
+    relevance: "Relevant",
+    source_title: "https://example.org/story",
+    source_url: "https://example.org/story"
+  }]);
+});
+
+
+test("trend sanitizer deduplicates canonical source and case-insensitive trend text before applying cap", () => {
+  const trends = sanitizeModelTrends([
+    { trend: "Unique A", relevance: "first", source_url: "https://example.org./story#one" },
+    { trend: " unique a ", relevance: "duplicate", source_url: "https://example.org/story#two" },
+    { trend: "Unique B", relevance: "second", source_url: "https://example.org/story" },
+    { trend: "Unique C", relevance: "third", source_url: "https://example.org/story" }
+  ], 3);
+
+  assert.deepEqual(trends.map((item) => item.trend), ["Unique A", "Unique B", "Unique C"]);
+  assert.equal(trends.length, 3);
 });
