@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { mergeEvidence, normalizeHttpsUrl } from "../_shared/creatoros-evidence.mjs";
 import { readBoundedJson } from "../_shared/creatoros-bounded-json.mjs";
 import { reserveRateLimitSlot } from "../_shared/creatoros-rate-limit.mjs";
+import { isAllowedCreatorOSOrigin } from "../_shared/creatoros-origin.mjs";
 
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -86,9 +87,7 @@ const schema = {
 const configuredOrigins = (Deno.env.get("CREATOROS_ALLOWED_ORIGINS") ?? "")
   .split(",").map((value) => value.trim()).filter(Boolean);
 function allowedOrigin(origin: string) {
-  if (!origin) return true;
-  return origin === "http://localhost:3000" || origin === "http://localhost:5173" ||
-    /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin) || configuredOrigins.includes(origin);
+  return isAllowedCreatorOSOrigin(origin, configuredOrigins);
 }
 function headers(origin: string) {
   const result: Record<string, string> = {
