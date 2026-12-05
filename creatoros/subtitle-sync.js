@@ -55,7 +55,8 @@ function validateCues(cues, options = {}) {
     }
     if (cue.startMs < previousStart) errors.push(`cue ${i + 1} is out of order`);
     if (options.noOverlap && cue.startMs < previousEnd) errors.push(`cue ${i + 1} overlaps the previous cue`);
-    if (typeof cue.text !== 'string' || !cue.text.trim() || cue.text.length > MAX_TEXT_LENGTH) {
+    if (typeof cue.text !== 'string' || !cue.text.trim() || cue.text.length > MAX_TEXT_LENGTH ||
+        cue.text.includes('-->')) {
       errors.push(`cue ${i + 1} has invalid text`);
     }
     previousStart = cue.startMs;
@@ -70,15 +71,20 @@ function parseSrt(input, options = {}) {
   if (blocks.length > resolveMaxCues(options)) throw new Error('too many subtitle cues');
   const cues = blocks.map((block, index) => {
     const lines = block.split(/\r?\n/);
-    let timingIndex = lines.findIndex(line => line.includes('-->'));
+    const timingIndex = lines.findIndex(line => line.includes('-->'));
     if (timingIndex < 0) throw new Error(`cue ${index + 1} is missing timing`);
+    if (timingIndex > 1 || (timingIndex === 1 && !/^\s*\d+\s*$/.test(lines[0]))) {
+      throw new Error(`cue ${index + 1} has invalid SRT structure`);
+    }
     const timing = /^\s*(\d{2,}:\d{2}:\d{2}[,.]\d{1,3})\s*-->\s*(\d{2,}:\d{2}:\d{2}[,.]\d{1,3})(?:\s+.*)?$/.exec(lines[timingIndex]);
     if (!timing) throw new Error(`cue ${index + 1} has malformed timing`);
+    const textLines = lines.slice(timingIndex + 1);
+    if (textLines.some(line => line.includes('-->'))) throw new Error(`cue ${index + 1} contains a timing delimiter in text`);
     return {
       index: index + 1,
       startMs: toMilliseconds(timing[1]),
       endMs: toMilliseconds(timing[2]),
-      text: lines.slice(timingIndex + 1).join('\n').trim()
+      text: textLines.join('\n').trim()
     };
   });
   const validation = validateCues(cues, options);
@@ -89,7 +95,7 @@ function parseSrt(input, options = {}) {
 function serializeSrt(cues, options = {}) {
   const validation = validateCues(cues, options);
   if (!validation.valid) throw new Error(validation.errors.join('; '));
-  return cues.map((cue, index) => `${index + 1}\n${formatTimestamp(cue.startMs)} --> ${formatTimestamp(cue.endMs)}\n${cue.text.trim()}`).join('\n\n') + (cues.length ? '\n' : '');
+  return cues.map((cue, index) => `${index + 1}\n${formatTimestamp(cue.startMs)} --> ${formatTimestamp(cue.endMs)}\n${cue.text.trim().replace(/[\r\n]+/g, ' ')}`).join('\n\n') + (cues.length ? '\n' : '');
 }
 
 function shiftCues(cues, offsetMs, options = {}) {
@@ -99,8 +105,6 @@ function shiftCues(cues, offsetMs, options = {}) {
   const shifted = cues.map(cue => {
     const durationMs = cue.endMs - cue.startMs;
     const startMs = Math.max(0, cue.startMs + offsetMs);
-    // If the shift would move a cue before zero, clamp its start but retain
-    // its full original duration rather than silently truncating the caption.
     const endMs = startMs + durationMs;
     if (!Number.isSafeInteger(startMs) || !Number.isSafeInteger(endMs)) {
       throw new Error('shifted cue exceeds safe integer range');
