@@ -27,6 +27,7 @@ test('WebVTT serializer round-trips cues and rejects delimiter injection', () =>
 
 test('WebVTT rejects malformed header, misplaced timing and unsafe cue limits', () => {
   assert.throws(() => parseVtt('not vtt\n\n00:00.000 --> 00:01.000\nText'), /header/);
+  assert.throws(() => parseVtt('WEBVTT\n00:00.000 --> 00:01.000\nText'), /not terminated/);
   assert.throws(() => parseVtt('WEBVTT\n\ncaption\nextra\n00:00.000 --> 00:01.000\nText'), /malformed WebVTT timing/);
   assert.throws(() => parseVtt('WEBVTT\n\n00:00.000 --> 00:01.000\nText', {maxCues:0}), /too many/);
 });
