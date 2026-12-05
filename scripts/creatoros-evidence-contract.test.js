@@ -4,14 +4,18 @@ const assert = require("node:assert/strict");
   const { mergeEvidence, normalizeHttpsUrl } = await import("../supabase/functions/_shared/creatoros-evidence.mjs");
 
   assert.equal(normalizeHttpsUrl("https://example.com/article#section"), "https://example.com/article");
-  assert.equal(normalizeHttpsUrl("https://example.com./article"), "https://example.com./article");
+  assert.equal(normalizeHttpsUrl("https://example.com./article"), "https://example.com/article", "DNS root dot should be canonicalized");
+  assert.equal(normalizeHttpsUrl("https://localhost./article"), null, "root dot must not bypass local hostname checks");
   assert.equal(normalizeHttpsUrl("https://user:pass@example.com/article"), null, "userinfo must not be retained in citations");
   assert.equal(normalizeHttpsUrl("https://localhost/article"), null);
   assert.equal(normalizeHttpsUrl("https://dev.localhost/article"), null);
   assert.equal(normalizeHttpsUrl("https://service.internal/article"), null);
   assert.equal(normalizeHttpsUrl("https://127.0.0.1/article"), null);
   assert.equal(normalizeHttpsUrl("https://[::1]/article"), null);
-  assert.equal(normalizeHttpsUrl("https://example.com/article",), "https://example.com/article");
+  assert.equal(normalizeHttpsUrl("https://0x7f000001/article"), null, "hex IPv4 must be rejected after URL canonicalization");
+  assert.equal(normalizeHttpsUrl("https://2130706433/article"), null, "integer IPv4 must be rejected after URL canonicalization");
+  assert.equal(normalizeHttpsUrl("https://0177.0.0.1/article"), null, "octal IPv4 must be rejected after URL canonicalization");
+  assert.equal(normalizeHttpsUrl("https://example.com/article"), "https://example.com/article");
   assert.equal(normalizeHttpsUrl("https://example.com/" + "x".repeat(2048)), null);
   assert.equal(normalizeHttpsUrl({ toString: () => "https://example.com" }), null);
 
@@ -34,9 +38,12 @@ const assert = require("node:assert/strict");
       { trend: "unsupported", source_url: "https://fake.example/item" }
     ]
   };
-  mergeEvidence(cited, [{ title: "Verified headline", url: "https://news.example/item#frag" }]);
-  assert.equal(cited.sources.length, 1);
-  assert.equal(cited.sources[0].title, "Verified headline");
+  mergeEvidence(cited, [
+    { title: "Verified headline", url: "https://news.example./item#frag" },
+    { title: "Duplicate canonical host", url: "https://news.example/item" }
+  ]);
+  assert.equal(cited.sources.length, 1, "canonical hostnames should deduplicate citations");
+  assert.equal(cited.sources[0].title, "Duplicate canonical host");
   assert.equal(cited.sources[0].url, "https://news.example/item");
   assert.equal(cited.trends.length, 1);
   assert.equal(cited.trends[0].trend, "supported");
