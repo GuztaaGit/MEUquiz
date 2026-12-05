@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { mergeEvidence, normalizeHttpsUrl } from "../_shared/creatoros-evidence.mjs";
+import { mergeEvidence, normalizeHttpsUrl, sanitizeModelSources } from "../_shared/creatoros-evidence.mjs";
 import { readBoundedJson } from "../_shared/creatoros-bounded-json.mjs";
 import { reserveRateLimitSlot } from "../_shared/creatoros-rate-limit.mjs";
 import { isAllowedCreatorOSOrigin } from "../_shared/creatoros-origin.mjs";
@@ -125,11 +125,10 @@ function validateResult(result: any) {
       throw new Error("Cena " + (index + 1) + " incompleta.");
     }
   }
-  const validUrl = (value: unknown) => {
-    try { const url = new URL(String(value)); return url.protocol === "https:"; } catch { return false; }
-  };
-  result.sources = (Array.isArray(result.sources) ? result.sources : []).filter((source: any) => validUrl(source?.url)).slice(0, 12);
-  result.trends = (Array.isArray(result.trends) ? result.trends : []).filter((trend: any) => validUrl(trend?.source_url)).slice(0, 8);
+  result.sources = sanitizeModelSources(result.sources);
+  result.trends = (Array.isArray(result.trends) ? result.trends : []).filter((trend: any) =>
+    normalizeHttpsUrl(trend?.source_url) !== null
+  ).slice(0, 8);
   result.hashtags = (Array.isArray(result.hashtags) ? result.hashtags : []).slice(0, 20);
   result.production_notes = (Array.isArray(result.production_notes) ? result.production_notes : []).slice(0, 15);
   result.caption = String(result.caption ?? "").slice(0, 3000);
