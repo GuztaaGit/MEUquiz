@@ -6,7 +6,7 @@ const { parseVtt, serializeVtt, parseVttTimestamp, formatVttTimestamp } = requir
 test('WebVTT timestamps support short and full forms without precision loss', () => {
   assert.equal(parseVttTimestamp('01:02.5'), 62500);
   assert.equal(parseVttTimestamp('00:01:02.345'), 62345);
-  assert.equal(formatVttTimestamp(62345), '00:00:62.345');
+  assert.equal(formatVttTimestamp(62345), '00:01:02.345');
   assert.throws(() => parseVttTimestamp('00:99.000'), /out of range/);
   assert.throws(() => parseVttTimestamp('999999999999999999:00.000'), /safe integer/);
 });
