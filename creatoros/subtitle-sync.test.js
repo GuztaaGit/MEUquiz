@@ -60,7 +60,7 @@ test('SRT serializer flattens multiline cue text to preserve block boundaries', 
   const serialized = serializeSrt(cues);
   const parsed = parseSrt(serialized);
   assert.equal(parsed.length, 1);
-  assert.equal(parsed[0].text, 'First line  Second line');
+  assert.equal(parsed[0].text, 'First line Second line');
 });
 
 test('SRT parser rejects timing lines hidden after cue text', () => {
