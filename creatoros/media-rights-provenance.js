@@ -36,6 +36,7 @@ function safeHttpsSource(input) {
 
 function validateRights(asset, { now = Date.now() } = {}) {
   if (!asset || typeof asset !== 'object' || Array.isArray(asset)) throw new Error('asset rights declaration is required');
+  if (!Number.isFinite(now)) throw new Error('rights validation time is invalid');
   const sourceUrl = safeHttpsSource(asset.sourceUrl);
   const rightsBasis = requiredText(asset.rightsBasis, 'rights basis', 64).toLowerCase();
   if (!ALLOWED_BASES.has(rightsBasis)) {
@@ -46,8 +47,8 @@ function validateRights(asset, { now = Date.now() } = {}) {
   const attribution = asset.attribution == null ? null : requiredText(asset.attribution, 'attribution', MAX_TEXT);
   const attestationId = asset.attestationId == null ? null : requiredText(asset.attestationId, 'user attestation id', MAX_REF);
 
-  if (rightsBasis === 'user-owned' && asset.userAttested !== true) {
-    throw new Error('user-owned media requires an explicit user attestation');
+  if (rightsBasis === 'user-owned' && (asset.userAttested !== true || !attestationId)) {
+    throw new Error('user-owned media requires an explicit user attestation and attestation reference');
   }
   if (rightsBasis === 'permission-granted' && !evidenceRef) {
     throw new Error('permission-granted media requires a permission evidence reference');
@@ -62,6 +63,7 @@ function validateRights(asset, { now = Date.now() } = {}) {
     throw new Error('CC0 media requires license evidence');
   }
   if (asset.expiresAt != null) {
+    if (typeof asset.expiresAt !== 'string') throw new Error('media permission expiry must be an ISO date string');
     const expiresAt = Date.parse(asset.expiresAt);
     if (!Number.isFinite(expiresAt) || expiresAt <= now) throw new Error('media permission has expired or has an invalid expiry');
   }
