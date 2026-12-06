@@ -36,7 +36,8 @@ function isPublicIpv6(address) {
   // Restrict to global-unicast 2000::/3.
   if (!/^[23][0-9a-f]{3}:/i.test(value)) return false;
 
-  // The IANA special-purpose 2001::/23 block is conservatively excluded.
+  // Conservatively exclude 2001:0000::/21, which covers the protocol/special-use
+  // allocations near the start of 2001::; this is intentionally broader than /23.
   // IPv6 text may omit leading zeroes or compress a zero hextet.
   const parts = value.split(':');
   const secondHextet = parts[1] === '' ? 0 : Number.parseInt(parts[1], 16);
