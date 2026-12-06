@@ -5,7 +5,8 @@ const { PRIVATE_BUCKET, MAX_ASSET_BYTES, validatePrivateMediaManifest } = requir
 const { verifyMediaSignature } = require('./media-signature-validation');
 const { buildPrivateMediaRecoveryPlan } = require('./private-media-recovery-plan');
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9]{3}-[89ab][0-9]{3}-[0-9a-f]{12}$/i;
+// UUID version/variant bits are restricted; remaining UUID digits are hexadecimal.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SEGMENT = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/;
 const MAX_MANIFEST_BYTES = 256 * 1024;
 
