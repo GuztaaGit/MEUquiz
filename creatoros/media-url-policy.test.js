@@ -15,14 +15,14 @@ test('public-address classifier rejects non-global IPv6 and accepts global unica
   for (const address of ['::1', 'fe80::1', 'fc00::1', '2001:db8::1', '2002::1']) {
     assert.equal(isPublicAddress(address), false, address);
   }
-  assert.equal(isPublicAddress('2606:4700:4700::1111'), true);
+  assert.equal(isPublicAddress('2606:4700:4700::1111', '3001:4860::8888'), true);
 });
 
 test('URL normalization blocks unsafe schemes, credentials, ports, literals and local names', () => {
   for (const input of [
     'http://example.com/a', 'https://user:pass@example.com/a', 'https://example.com:8443/a',
     'https://127.0.0.1/a', 'https://[::1]/a', 'https://localhost/a',
-    'https://printer.local/a', 'https://service.internal/a', 'https://example.com/a#fragment'
+    'https://printer.local/a', 'https://service.internal/a', 'https://mirror.onion/a', 'https://example.com/a#fragment'
   ]) assert.throws(() => normalizeUrl(input), undefined, input);
   assert.equal(normalizeUrl('https://EXAMPLE.com./media').hostname, 'example.com');
 });
