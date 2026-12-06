@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const { PRIVATE_BUCKET, MAX_ASSET_BYTES, validatePrivateMediaManifest } = require('./private-media-manifest');
 const { buildPrivateMediaRecoveryPlan } = require('./private-media-recovery-plan');
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SEGMENT = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/;
 const MAX_MANIFEST_BYTES = 256 * 1024;
 
@@ -13,16 +13,36 @@ function ownValue(object, key) {
   return descriptor && Object.hasOwn(descriptor, 'value') ? descriptor.value : undefined;
 }
 
+function assertByteSize(size, label, maxBytes) {
+  if (!Number.isSafeInteger(size) || size < 1 || size > maxBytes) {
+    throw new Error(label + ' exceeds size limit');
+  }
+}
+
+/**
+ * Accept only inert byte containers returned by Supabase Storage. Check the
+ * advertised size before copying or materializing bytes so the verification
+ * copy itself cannot exceed the configured bound. Blob.arrayBuffer is invoked
+ * through the built-in prototype, never through a caller-controlled getter.
+ */
 async function bytesOf(value, label, maxBytes) {
   let bytes;
-  if (Buffer.isBuffer(value)) bytes = Buffer.from(value);
-  else if (value instanceof Uint8Array) bytes = Buffer.from(value);
-  else if (value && typeof value.arrayBuffer === 'function') {
-    bytes = Buffer.from(await value.arrayBuffer());
+  let expectedSize;
+
+  if (Buffer.isBuffer(value) || value instanceof Uint8Array) {
+    expectedSize = value.byteLength;
+    assertByteSize(expectedSize, label, maxBytes);
+    bytes = Buffer.from(value);
+  } else if (typeof Blob !== 'undefined' && value instanceof Blob) {
+    expectedSize = value.size;
+    assertByteSize(expectedSize, label, maxBytes);
+    bytes = Buffer.from(await Blob.prototype.arrayBuffer.call(value));
   } else {
-    throw new Error(label + ' download did not return bytes');
+    throw new Error(label + ' download did not return supported bytes');
   }
-  if (bytes.length < 1 || bytes.length > maxBytes) throw new Error(label + ' exceeds size limit');
+
+  if (bytes.length !== expectedSize) throw new Error(label + ' byte length changed during read');
+  assertByteSize(bytes.length, label, maxBytes);
   return bytes;
 }
 
