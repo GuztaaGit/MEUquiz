@@ -66,7 +66,7 @@ test('rejects ownership mismatch before storage access', async () => {
 test('rejects tampered bytes and mismatched provenance hash', async () => {
   const { intake } = fixture();
   const storage = fakeStorage();
-  const tampered = { ...intake, body: Buffer.from('different bytes') };
+  const tampered = { ...intake, body: Buffer.alloc(intake.body.length, 0x61) };
   await assert.rejects(storeIntakeAsset({ authUserId: 'user-42', intake: tampered, storageClient: storage.client }), /hash/);
   assert.equal(storage.calls.length, 0);
 });
