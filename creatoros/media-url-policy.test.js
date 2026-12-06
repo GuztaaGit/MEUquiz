@@ -5,17 +5,18 @@ const assert = require('node:assert/strict');
 const { isPublicAddress, normalizeUrl, validateMediaUrl } = require('./media-url-policy');
 
 test('public-address classifier rejects private, loopback, link-local and reserved IPv4', () => {
-  for (const address of ['10.1.2.3', '127.0.0.1', '169.254.1.1', '172.16.0.1', '192.168.1.1', '100.64.0.1', '192.0.2.4', '198.18.0.1', '203.0.113.7', '224.0.0.1']) {
+  for (const address of ['10.1.2.3', '127.0.0.1', '169.254.1.1', '172.16.0.1', '192.168.1.1', '100.64.0.1', '192.0.2.4', '198.18.0.1', '203.0.113.7', '192.88.99.1', '224.0.0.1']) {
     assert.equal(isPublicAddress(address), false, address);
   }
   assert.equal(isPublicAddress('8.8.8.8'), true);
 });
 
 test('public-address classifier rejects non-global IPv6 and accepts global unicast', () => {
-  for (const address of ['::1', 'fe80::1', 'fc00::1', '2001:db8::1', '2002::1']) {
+  for (const address of ['::1', 'fe80::1', 'fc00::1', '2001:db8::1', '2001:20::1', '2001:7ff::1', '2002::1']) {
     assert.equal(isPublicAddress(address), false, address);
   }
   assert.equal(isPublicAddress('2606:4700:4700::1111'), true);
+  assert.equal(isPublicAddress('2001:800::1'), true);
   assert.equal(isPublicAddress('3001:4860::8888'), true);
 });
 
