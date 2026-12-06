@@ -75,7 +75,7 @@ function requestPinned(url, address, { requestImpl, timeoutMs, maxBytes }) {
         }
 
         const rawLength = headerValue(headers, 'content-length');
-        if (rawLength !== undefined && (!/^\\d+$/.test(String(rawLength)) || !Number.isSafeInteger(Number(rawLength)))) {
+        if (rawLength !== undefined && (!(typeof rawLength === 'string' && rawLength.length > 0 && rawLength.length <= 15 && [...rawLength].every(character => character >= '0' && character <= '9')) || !Number.isSafeInteger(Number(rawLength)))) {
           response.destroy?.();
           finish(new Error('media fetch content length is invalid'));
           return;
