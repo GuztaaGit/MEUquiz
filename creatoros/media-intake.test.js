@@ -1,0 +1,91 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { intakeMedia } = require('./media-intake');
+
+const now = Date.parse('2026-12-06T05:00:00Z');
+const bytes = Buffer.from('synthetic-media');
+const asset = {
+  sourceUrl: 'https://media.example.test/asset.mp4?token=secret',
+  rightsBasis: 'user-owned',
+  userAttested: true,
+  attestationId: 'attestation-42'
+};
+const fetched = {
+  url: 'https://media.example.test/asset.mp4?temporary=secret',
+  contentType: 'video/mp4',
+  mediaKind: 'video',
+  byteLength: bytes.length,
+  body: bytes
+};
+
+test('validates rights before fetch and returns pending-review provenance with bytes', async () => {
+  let calls = 0;
+  const result = await intakeMedia({
+    inputUrl: asset.sourceUrl,
+    asset,
+    ownerId: 'owner-1',
+    assetId: 'asset-1',
+    now,
+    fetchImpl: async () => { calls++; return fetched; }
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.provenance.sourceUrl, 'https://media.example.test/asset.mp4');
+  assert.equal(result.provenance.fetchedUrl, 'https://media.example.test/asset.mp4');
+  assert.equal(result.provenance.publishEligible, false);
+  assert.equal(result.provenance.reviewStatus, 'pending-content-and-rights-review');
+  assert.equal(result.byteLength, bytes.length);
+  assert.deepEqual(result.body, bytes);
+  assert.equal(JSON.stringify(result).includes('secret'), false);
+});
+
+test('rejects a source mismatch before network access', async () => {
+  let calls = 0;
+  await assert.rejects(intakeMedia({
+    inputUrl: 'https://attacker.example.test/asset.mp4',
+    asset,
+    ownerId: 'owner-1',
+    assetId: 'asset-1',
+    now,
+    fetchImpl: async () => { calls++; return fetched; }
+  }), /does not match/);
+  assert.equal(calls, 0);
+});
+
+test('rejects missing user attestation before network access', async () => {
+  let calls = 0;
+  await assert.rejects(intakeMedia({
+    inputUrl: asset.sourceUrl,
+    asset: { ...asset, userAttested: false },
+    ownerId: 'owner-1',
+    assetId: 'asset-1',
+    now,
+    fetchImpl: async () => { calls++; return fetched; }
+  }), /attestation/);
+  assert.equal(calls, 0);
+});
+
+test('rejects a fetch result with an unsafe final URL', async () => {
+  await assert.rejects(intakeMedia({
+    inputUrl: asset.sourceUrl,
+    asset,
+    ownerId: 'owner-1',
+    assetId: 'asset-1',
+    now,
+    fetchImpl: async () => ({ ...fetched, url: 'http://127.0.0.1/private' })
+  }), /HTTPS/);
+});
+
+test('rejects invalid owner or asset ids before fetch', async () => {
+  let calls = 0;
+  await assert.rejects(intakeMedia({
+    inputUrl: asset.sourceUrl,
+    asset,
+    ownerId: ' ',
+    assetId: 'asset-1',
+    now,
+    fetchImpl: async () => { calls++; return fetched; }
+  }), /owner id/);
+  assert.equal(calls, 0);
+});
