@@ -87,10 +87,10 @@ test('rejects a non-UUID authenticated subject before storage access', async () 
   assert.equal(storage.calls.length, 0);
 });
 
-test('rejects unsafe verified owner path segments', async () => {
+test('rejects malformed verified owner before path construction or storage access', async () => {
   const { intake } = fixture();
   const storage = fakeStorage({ userId: '../other' });
-  await assert.rejects(storeIntakeAsset({ intake, storageClient: storage.client }), /path characters/);
+  await assert.rejects(storeIntakeAsset({ intake, storageClient: storage.client }), /identity could not be verified/);
   assert.equal(storage.calls.length, 0);
 });
 
