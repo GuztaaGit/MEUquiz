@@ -6,7 +6,8 @@ const crypto = require('node:crypto');
 const { intakeMedia } = require('./media-intake');
 
 const now = Date.parse('2026-12-06T05:00:00Z');
-const bytes = Buffer.from('synthetic-media');
+// Minimal synthetic MP4 ftyp signature accepted by the byte-signature gate.
+const bytes = Buffer.from('0000ftypisom');
 const asset = {
   sourceUrl: 'https://media.example.test/asset.mp4?token=secret',
   rightsBasis: 'user-owned',
@@ -21,7 +22,7 @@ const fetched = {
   body: bytes
 };
 
-test('validates rights before fetch and returns pending-review provenance with bytes', async () => {
+test('validates rights and actual media signature before creating pending-review provenance', async () => {
   let calls = 0;
   const result = await intakeMedia({
     inputUrl: asset.sourceUrl,
@@ -38,11 +39,13 @@ test('validates rights before fetch and returns pending-review provenance with b
   assert.equal(result.provenance.reviewStatus, 'pending-content-and-rights-review');
   assert.equal(result.byteLength, bytes.length);
   assert.deepEqual(result.body, bytes);
+  assert.equal(result.contentType, 'video/mp4');
+  assert.equal(result.provenance.contentType, 'video/mp4');
   assert.equal(JSON.stringify(result).includes('secret'), false);
 });
 
 test('snapshots fetch bytes and returns a fresh body copy so the receipt hash cannot drift', async () => {
-  const adapterBytes = Buffer.from('original-synthetic-content');
+  const adapterBytes = Buffer.from('0000ftypisom');
   const adapterResult = { ...fetched, body: adapterBytes, byteLength: adapterBytes.length };
   const result = await intakeMedia({
     inputUrl: asset.sourceUrl,
@@ -139,4 +142,29 @@ test('rejects control characters in owner and asset ids before fetch', async () 
     }), /id is invalid/);
   }
   assert.equal(calls, 0);
+});
+
+test('rejects a forged MIME type that disagrees with the actual bytes', async () => {
+  await assert.rejects(intakeMedia({
+    inputUrl: asset.sourceUrl,
+    asset,
+    ownerId: 'owner-1',
+    assetId: 'asset-1',
+    now,
+    fetchImpl: async () => ({ ...fetched, contentType: 'image/png' })
+  }), /does not match declared content type/);
+});
+
+test('rejects unsupported bytes before creating a provenance receipt', async () => {
+  await assert.rejects(intakeMedia({
+    inputUrl: asset.sourceUrl,
+    asset,
+    ownerId: 'owner-1',
+    assetId: 'asset-1',
+    now,
+    fetchImpl: async () => {
+      const body = Buffer.from('<html>not media</html>');
+      return { ...fetched, body, byteLength: body.length };
+    }
+  }), /unsupported or unrecognized/);
 });
