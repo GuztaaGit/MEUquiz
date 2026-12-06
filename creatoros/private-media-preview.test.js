@@ -11,6 +11,9 @@ const {
 } = require('./private-media-preview');
 
 const HASH = 'a'.repeat(64);
+const PROJECT_URL = 'https://project.supabase.co';
+const SIGNED_URL = PROJECT_URL + '/storage/v1/object/sign/' +
+  PRIVATE_BUCKET + '/user-42/asset_1/' + HASH + '?token=fake';
 
 function storedAsset(overrides = {}) {
   return {
@@ -25,11 +28,18 @@ function storedAsset(overrides = {}) {
   };
 }
 
-function fakeStorage({ userId = 'user-42', authError = null, signedUrl = '/object/sign/creatoros-private-media/user-42/asset_1?token=fake', signError = null } = {}) {
+function fakeStorage({
+  userId = 'user-42',
+  authError = null,
+  signedUrl = SIGNED_URL,
+  signError = null,
+  supabaseUrl = PROJECT_URL
+} = {}) {
   const calls = [];
   return {
     calls,
     client: {
+      supabaseUrl,
       auth: {
         async getUser() {
           return { data: { user: userId ? { id: userId } : null }, error: authError };
@@ -60,7 +70,7 @@ test('creates short-lived signed preview for the verified owner only', async () 
   assert.equal(result.bucket, PRIVATE_BUCKET);
   assert.equal(result.path, storedAsset().path);
   assert.equal(result.expiresInSeconds, DEFAULT_PREVIEW_TTL_SECONDS);
-  assert.equal(result.signedUrl, '/object/sign/creatoros-private-media/user-42/asset_1?token=fake');
+  assert.equal(result.signedUrl, SIGNED_URL);
   assert.equal(storage.calls.length, 1);
   assert.equal(storage.calls[0].expiresInSeconds, 120);
 });
@@ -124,15 +134,48 @@ test('enforces a short TTL between 30 and 300 seconds', async () => {
   assert.equal(storage.calls.length, 0);
 });
 
-test('fails closed when signing fails or SDK returns malformed URL data', async () => {
+test('rejects a signed URL for a foreign origin or different object', async () => {
+  const foreignOrigin = fakeStorage({
+    signedUrl: 'https://attacker.example/storage/v1/object/sign/' +
+      PRIVATE_BUCKET + '/user-42/asset_1/' + HASH + '?token=fake'
+  });
+  await assert.rejects(createPrivateAssetPreview({
+    storedAsset: storedAsset(),
+    storageClient: foreignOrigin.client
+  }), /untrusted origin/);
+
+  const wrongObject = fakeStorage({
+    signedUrl: PROJECT_URL + '/storage/v1/object/sign/' +
+      PRIVATE_BUCKET + '/user-42/other/' + HASH + '?token=fake'
+  });
+  await assert.rejects(createPrivateAssetPreview({
+    storedAsset: storedAsset(),
+    storageClient: wrongObject.client
+  }), /unexpected object/);
+
+  const fragment = fakeStorage({ signedUrl: SIGNED_URL + '#leak' });
+  await assert.rejects(createPrivateAssetPreview({
+    storedAsset: storedAsset(),
+    storageClient: fragment.client
+  }), /untrusted origin/);
+});
+
+test('fails closed when signing fails, URL is malformed, or project URL is missing', async () => {
   const failed = fakeStorage({ signError: new Error('storage unavailable') });
   await assert.rejects(createPrivateAssetPreview({
     storedAsset: storedAsset(),
     storageClient: failed.client
   }), /preview URL creation failed/);
+
   const malformed = fakeStorage({ signedUrl: '' });
   await assert.rejects(createPrivateAssetPreview({
     storedAsset: storedAsset(),
     storageClient: malformed.client
   }), /invalid signed preview URL/);
+
+  const noProjectUrl = fakeStorage({ supabaseUrl: '' });
+  await assert.rejects(createPrivateAssetPreview({
+    storedAsset: storedAsset(),
+    storageClient: noProjectUrl.client
+  }), /project URL is required/);
 });
