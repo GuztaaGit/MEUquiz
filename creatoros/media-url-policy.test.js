@@ -12,7 +12,7 @@ test('public-address classifier rejects private, loopback, link-local and reserv
 });
 
 test('public-address classifier rejects non-global IPv6 and accepts global unicast', () => {
-  for (const address of ['::1', 'fe80::1', 'fc00::1', '2001:db8::1', '2001:20::1', '2001:7ff::1', '2002::1']) {
+  for (const address of ['::1', 'fe80::1', 'fc00::1', '2001:db8::1', '2001:0db8::1', '2001:20::1', '2001:7ff::1', '2002::1']) {
     assert.equal(isPublicAddress(address), false, address);
   }
   assert.equal(isPublicAddress('2606:4700:4700::1111'), true);
