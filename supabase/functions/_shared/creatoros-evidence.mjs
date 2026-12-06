@@ -1,10 +1,14 @@
 /** @param {unknown} value */
 function ownData(value, key) {
   if (!value || (typeof value !== "object" && typeof value !== "function")) return undefined;
-  const descriptor = Object.getOwnPropertyDescriptor(value, key);
-  return descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
-    ? descriptor.value
-    : undefined;
+  try {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    return descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+      ? descriptor.value
+      : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** @param {unknown} value */
