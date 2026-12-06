@@ -14,6 +14,47 @@ function safeSegment(value, label) {
   return value;
 }
 
+function validateSignedPreviewUrl(signedUrl, storageClient, expectedPath) {
+  if (typeof signedUrl !== 'string' || !signedUrl.trim() ||
+      /[\u0000-\u001f\u007f]/.test(signedUrl)) {
+    throw new Error('private storage returned an invalid signed preview URL');
+  }
+
+  const configuredUrl = storageClient.supabaseUrl;
+  if (typeof configuredUrl !== 'string' || !configuredUrl.trim()) {
+    throw new Error('Supabase project URL is required to validate preview origin');
+  }
+
+  let projectUrl;
+  let previewUrl;
+  try {
+    projectUrl = new URL(configuredUrl);
+    previewUrl = new URL(signedUrl);
+  } catch (_) {
+    throw new Error('private storage returned an invalid absolute preview URL');
+  }
+
+  const localHttp = projectUrl.protocol === 'http:' &&
+    (projectUrl.hostname === 'localhost' || projectUrl.hostname === '127.0.0.1' ||
+      projectUrl.hostname === '[::1]');
+  if ((projectUrl.protocol !== 'https:' && !localHttp) ||
+      previewUrl.protocol !== projectUrl.protocol ||
+      previewUrl.origin !== projectUrl.origin ||
+      previewUrl.username || previewUrl.password || previewUrl.hash) {
+    throw new Error('private storage returned a preview URL with an untrusted origin');
+  }
+
+  const basePath = projectUrl.pathname.replace(/\/$/, '');
+  const expectedEndpoint = basePath + '/storage/v1/object/sign/' +
+    PRIVATE_BUCKET + '/' + expectedPath.split('/').map(encodeURIComponent).join('/');
+  if (previewUrl.pathname !== expectedEndpoint ||
+      !previewUrl.searchParams.get('token') ||
+      previewUrl.searchParams.getAll('token').length !== 1) {
+    throw new Error('private storage returned a preview URL for an unexpected object');
+  }
+  return previewUrl.toString();
+}
+
 /**
  * Create a short-lived preview URL for an already stored private asset.
  * Ownership is derived from Supabase auth.getUser(), never caller input.
@@ -70,16 +111,13 @@ async function createPrivateAssetPreview({
   const result = await bucket.createSignedUrl(expectedPath, expiresInSeconds);
   if (!result || result.error) throw new Error('private preview URL creation failed');
   const signedUrl = result.data && result.data.signedUrl;
-  if (typeof signedUrl !== 'string' || !signedUrl.trim() ||
-      /[\u0000-\u001f\u007f]/.test(signedUrl)) {
-    throw new Error('private storage returned an invalid signed preview URL');
-  }
+  const validatedUrl = validateSignedPreviewUrl(signedUrl, storageClient, expectedPath);
 
   return Object.freeze({
     bucket: PRIVATE_BUCKET,
     path: expectedPath,
     expiresInSeconds,
-    signedUrl
+    signedUrl: validatedUrl
   });
 }
 
@@ -87,5 +125,6 @@ module.exports = {
   DEFAULT_PREVIEW_TTL_SECONDS,
   MAX_PREVIEW_TTL_SECONDS,
   MIN_PREVIEW_TTL_SECONDS,
-  createPrivateAssetPreview
+  createPrivateAssetPreview,
+  validateSignedPreviewUrl
 };
