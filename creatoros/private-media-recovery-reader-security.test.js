@@ -8,15 +8,12 @@ const { readAuthenticatedPrivateRecoverySnapshot } = require('./private-media-re
 
 const ownerId = '123e4567-e89b-42d3-a456-426614174000';
 const assetId = 'blob-reader-01';
+const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
 
-function fixture(bytes) {
+function fixture(bytes, contentType = 'image/png') {
   const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
   const provenance = {
-    ownerId,
-    assetId,
-    sha256,
-    byteLength: bytes.length,
-    contentType: 'image/png',
+    ownerId, assetId, sha256, byteLength: bytes.length, contentType,
     sourceUrl: 'https://media.example/source.png',
     fetchedUrl: 'https://cdn.example/fetched.png',
     receivedAt: '2026-12-06T12:00:00.000Z',
@@ -31,11 +28,7 @@ function fixture(bytes) {
   const storedAsset = {
     bucket: PRIVATE_BUCKET,
     path: ownerId + '/' + assetId + '/' + sha256,
-    ownerId,
-    assetId,
-    sha256,
-    byteLength: bytes.length,
-    contentType: 'image/png'
+    ownerId, assetId, sha256, byteLength: bytes.length, contentType
   };
   return { sha256, manifest: createPrivateMediaManifest({ provenance, storedAsset }) };
 }
@@ -60,18 +53,14 @@ function clientFor({ manifestData, assetData, owner = ownerId }) {
 }
 
 test('rejects getter-backed arrayBuffer without executing it', async () => {
-  const bytes = Buffer.from('synthetic-image');
-  const data = fixture(bytes);
+  const data = fixture(pngBytes);
   let invoked = false;
   const hostile = {};
   Object.defineProperty(hostile, 'arrayBuffer', {
     enumerable: true,
-    get() {
-      invoked = true;
-      throw new Error('getter must not execute');
-    }
+    get() { invoked = true; throw new Error('getter must not execute'); }
   });
-  const storageClient = clientFor({ manifestData: { ...data, manifestBytes: hostile }, assetData: bytes });
+  const storageClient = clientFor({ manifestData: { ...data, manifestBytes: hostile }, assetData: pngBytes });
   await assert.rejects(
     readAuthenticatedPrivateRecoverySnapshot({ assetId, sha256: data.sha256, storageClient }),
     /supported bytes/
@@ -79,18 +68,13 @@ test('rejects getter-backed arrayBuffer without executing it', async () => {
   assert.equal(invoked, false);
 });
 
-test('accepts genuine Blob data and verifies exact asset hash', async () => {
-  const bytes = Buffer.from('synthetic-blob-image');
-  const data = fixture(bytes);
+test('accepts genuine Blob data and verifies exact hash and media signature', async () => {
+  const data = fixture(pngBytes);
   const storageClient = clientFor({
     manifestData: { ...data, manifestBytes: new Blob([JSON.stringify(data.manifest)]) },
-    assetData: new Blob([bytes])
+    assetData: new Blob([pngBytes])
   });
-  const result = await readAuthenticatedPrivateRecoverySnapshot({
-    assetId,
-    sha256: data.sha256,
-    storageClient
-  });
+  const result = await readAuthenticatedPrivateRecoverySnapshot({ assetId, sha256: data.sha256, storageClient });
   assert.equal(result.assetExists, true);
   assert.equal(result.plan.publishEligible, false);
 });
@@ -104,12 +88,18 @@ test('rejects an oversized Blob before attempting byte materialization', async (
   });
   await assert.rejects(
     readAuthenticatedPrivateRecoverySnapshot({
-      assetId,
-      sha256: data.sha256,
-      storageClient,
-      maxAssetBytes: 5
+      assetId, sha256: data.sha256, storageClient, maxAssetBytes: 5
     }),
     /exceeds size limit/
   );
   assert.ok(MAX_ASSET_BYTES >= bytes.length);
+});
+
+test('rejects a byte-correct asset whose declared MIME disagrees with its signature', async () => {
+  const data = fixture(pngBytes, 'image/jpeg');
+  const storageClient = clientFor({ manifestData: data, assetData: pngBytes });
+  await assert.rejects(
+    readAuthenticatedPrivateRecoverySnapshot({ assetId, sha256: data.sha256, storageClient }),
+    /does not match declared content type/
+  );
 });
