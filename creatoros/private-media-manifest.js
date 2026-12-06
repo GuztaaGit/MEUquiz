@@ -5,12 +5,19 @@ const crypto = require('node:crypto');
 const PRIVATE_BUCKET = 'creatoros-private-media';
 const MAX_ASSET_BYTES = 20 * 1024 * 1024;
 const MAX_EVENTS = 1000;
-const EVENT_TYPES = new Set(['asset.preview_created', 'asset.review_requested']);
+const EVENT_TYPES = new Set(['asset.stored', 'asset.preview_created', 'asset.review_requested']);
 const RIGHTS_BASES = new Set(['user-owned', 'permission-granted', 'public-domain', 'cc0-1.0', 'cc-by-4.0']);
 
+function hasControl(value) {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code < 32 || code === 127) return true;
+  }
+  return false;
+}
+
 function required(value, label, max = 256) {
-  if (typeof value !== 'string' || !value.trim() || value.trim().length > max ||
-      /[\\u0000-\\u001f\\u007f]/.test(value)) {
+  if (typeof value !== 'string' || !value.trim() || value.trim().length > max || hasControl(value)) {
     throw new Error(label + ' is invalid');
   }
   return value.trim();
@@ -61,9 +68,10 @@ function createPrivateMediaManifest({ provenance, storedAsset }) {
   const assetId = segment(provenance.assetId, 'asset id');
   const sha256 = required(provenance.sha256, 'asset hash', 64);
   if (!/^[a-f0-9]{64}$/.test(sha256)) throw new Error('asset hash is invalid');
+  const expectedPath = ownerId + '/' + assetId + '/' + sha256;
   if (storedAsset.bucket !== PRIVATE_BUCKET || storedAsset.ownerId !== ownerId ||
       storedAsset.assetId !== assetId || storedAsset.sha256 !== sha256 ||
-      storedAsset.path !== ownerId + '/' + assetId + '/' + sha256) {
+      storedAsset.path !== expectedPath) {
     throw new Error('stored asset does not match provenance');
   }
   if (provenance.reviewStatus !== 'pending-content-and-rights-review' ||
@@ -76,8 +84,11 @@ function createPrivateMediaManifest({ provenance, storedAsset }) {
     throw new Error('asset byte length is invalid');
   }
   const contentType = required(provenance.contentType, 'content type', 100).toLowerCase();
-  if (!/^(audio|image|video)\\/[a-z0-9.+-]+$/.test(contentType) ||
-      contentType !== storedAsset.contentType) throw new Error('asset content type is invalid');
+  const [type, subtype] = contentType.split('/');
+  if (!['audio', 'image', 'video'].includes(type) || !subtype ||
+      !/^[a-z0-9.+-]+$/.test(subtype) || contentType !== storedAsset.contentType) {
+    throw new Error('asset content type is invalid');
+  }
   const sourceUrl = safeSource(provenance.sourceUrl, 'source URL');
   const fetchedUrl = safeSource(provenance.fetchedUrl, 'fetched URL');
   const createdAt = iso(provenance.receivedAt, 'receivedAt');
@@ -93,7 +104,7 @@ function createPrivateMediaManifest({ provenance, storedAsset }) {
     ownerId,
     asset: {
       bucket: PRIVATE_BUCKET,
-      path: storedAsset.path,
+      path: expectedPath,
       assetId,
       sha256,
       byteLength: provenance.byteLength,
@@ -135,29 +146,46 @@ function validatePrivateMediaManifest(manifest) {
     throw new Error('manifest event history size is invalid');
   }
   const owner = segment(manifest.ownerId, 'manifest owner');
-  if (manifest.asset.bucket !== PRIVATE_BUCKET ||
-      manifest.asset.path !== owner + '/' + manifest.asset.assetId + '/' + manifest.asset.sha256) {
-    throw new Error('manifest asset path is invalid');
+  const assetId = segment(manifest.asset.assetId, 'manifest asset id');
+  const sha256 = required(manifest.asset.sha256, 'manifest asset hash', 64);
+  if (!/^[a-f0-9]{64}$/.test(sha256) ||
+      manifest.manifestId !== assetId + '-' + sha256.slice(0, 16) ||
+      manifest.asset.bucket !== PRIVATE_BUCKET ||
+      manifest.asset.path !== owner + '/' + assetId + '/' + sha256 ||
+      !Number.isSafeInteger(manifest.asset.byteLength) || manifest.asset.byteLength < 1 ||
+      manifest.asset.byteLength > MAX_ASSET_BYTES ||
+      !RIGHTS_BASES.has(manifest.provenance.rightsBasis)) {
+    throw new Error('manifest asset metadata is invalid');
   }
+  const contentType = required(manifest.asset.contentType, 'manifest content type', 100).toLowerCase();
+  const [type, subtype] = contentType.split('/');
+  if (!['audio', 'image', 'video'].includes(type) || !subtype || !/^[a-z0-9.+-]+$/.test(subtype)) {
+    throw new Error('manifest content type is invalid');
+  }
+  safeSource(manifest.provenance.sourceUrl, 'manifest source URL');
+  safeSource(manifest.provenance.fetchedUrl, 'manifest fetched URL');
+
   let lastAt = '';
   for (const event of manifest.events) {
     if (!event || typeof event !== 'object' || !/^[a-z0-9-]{8,80}$/.test(event.eventId || '') ||
-        !/^(asset\\.stored|asset\\.preview_created|asset\\.review_requested)$/.test(event.type || '') ||
-        event.actorId !== owner) {
+        !EVENT_TYPES.has(event.type) || event.actorId !== owner) {
       throw new Error('manifest event is invalid');
     }
     const at = iso(event.at, 'event timestamp');
     if (at < lastAt) throw new Error('manifest events must be chronological');
     lastAt = at;
   }
-  iso(manifest.createdAt, 'manifest createdAt');
-  iso(manifest.updatedAt, 'manifest updatedAt');
+  const createdAt = iso(manifest.createdAt, 'manifest createdAt');
+  const updatedAt = iso(manifest.updatedAt, 'manifest updatedAt');
+  if (updatedAt < createdAt || lastAt > updatedAt) throw new Error('manifest timestamps are inconsistent');
   return true;
 }
 
 function appendPrivateManifestEvent(manifest, { type, actorId, at = new Date().toISOString() }) {
   validatePrivateMediaManifest(manifest);
-  if (!EVENT_TYPES.has(type)) throw new Error('manifest event type is not allowed');
+  if (!['asset.preview_created', 'asset.review_requested'].includes(type)) {
+    throw new Error('manifest event type is not allowed');
+  }
   if (segment(actorId, 'event actor') !== manifest.ownerId) throw new Error('event actor does not own manifest');
   const timestamp = iso(at, 'event timestamp');
   if (timestamp < manifest.updatedAt) throw new Error('event timestamp cannot move backwards');
