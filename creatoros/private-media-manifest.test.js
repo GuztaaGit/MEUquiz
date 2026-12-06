@@ -28,7 +28,7 @@ const provenance = {
   publishEligible: false
 };
 const storedAsset = {
-  bucket: 'creatoros-private-media',
+  bucket: 'creatoros-video',
   path, ownerId, assetId, sha256,
   byteLength: 4096,
   contentType: 'video/mp4'
