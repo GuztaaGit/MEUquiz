@@ -37,7 +37,8 @@ test('pins HTTPS socket lookup to validated address and bounds returned bytes', 
   let lookupCalled = false;
   const result = await fetchMediaBytes('https://cdn.example.test/file.mp4'.replace('.test', '.com'), {
     resolveHost: async () => ['8.8.8.8'],
-    requestImpl: mockRequest([{ body: [Buffer.from('synthetic')] }], options => {
+    const mp4 = Buffer.from([0, 0, 0, 24, ...Buffer.from('ftypisom'), 0, 0, 0, 0]);
+    requestImpl: mockRequest([{ body: [mp4] }], options => {
       assert.equal(options.hostname, 'cdn.example.com');
       assert.equal(options.servername, 'cdn.example.com');
       options.lookup(options.hostname, {}, (error, address, family) => {
@@ -50,9 +51,10 @@ test('pins HTTPS socket lookup to validated address and bounds returned bytes', 
     maxBytes: 32
   });
   assert.equal(lookupCalled, true);
-  assert.equal(result.byteLength, 9);
-  assert.equal(result.body.toString(), 'synthetic');
+  assert.equal(result.byteLength, mp4.length);
+  assert.deepEqual(result.body, mp4);
   assert.equal(result.contentType, 'video/mp4');
+  assert.equal(result.mediaKind, 'video');
 });
 
 test('revalidates every redirect and refuses a private redirect target before request', async () => {
