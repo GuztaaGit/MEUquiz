@@ -21,11 +21,25 @@ function safeSegment(value, label) {
 
 /**
  * Store an already-intaken asset in the fixed private bucket.
- * Requires a verified auth subject; never creates a public URL or approval.
+ * Derives ownership only from Supabase auth.getUser() on the supplied
+ * user-session client; never trust a caller-supplied user id.
+ * The storage bucket must be private and enforce owner-scoped RLS.
+ * This adapter does not create a public URL or approval.
  * Database manifest persistence and lifecycle integration are separate steps.
  */
-async function storeIntakeAsset({ authUserId, intake, storageClient }) {
-  const owner = required(authUserId, 'authenticated user id');
+async function storeIntakeAsset({ intake, storageClient }) {
+  if (!storageClient || typeof storageClient.from !== 'function' ||
+      !storageClient.auth || typeof storageClient.auth.getUser !== 'function') {
+    throw new Error('authenticated Supabase user client is required');
+  }
+  const verified = await storageClient.auth.getUser();
+  const authError = verified && verified.error;
+  const verifiedUserId = verified && verified.data && verified.data.user && verified.data.user.id;
+  if (authError || typeof verifiedUserId !== 'string' || !verifiedUserId.trim()) {
+    throw new Error('Supabase user identity could not be verified');
+  }
+  const owner = safeSegment(verifiedUserId, 'verified user id');
+
   if (!intake || typeof intake !== 'object' || !intake.provenance) {
     throw new Error('validated intake result is required');
   }
@@ -41,14 +55,13 @@ async function storeIntakeAsset({ authUserId, intake, storageClient }) {
   }
   const contentType = required(provenance.contentType, 'content type', 100).toLowerCase();
   if (!/^(audio|image|video)\/[a-z0-9.+-]+$/.test(contentType)) throw new Error('content type is invalid');
-  if (!intake || !Buffer.isBuffer(intake.body)) throw new Error('intake body is invalid');
+  if (!Buffer.isBuffer(intake.body)) throw new Error('intake body is invalid');
 
   const body = Buffer.from(intake.body);
   if (body.length !== provenance.byteLength) throw new Error('intake body length does not match provenance');
   const digest = crypto.createHash('sha256').update(body).digest('hex');
   if (digest !== provenance.sha256) throw new Error('intake body hash does not match provenance');
 
-  if (!storageClient || typeof storageClient.from !== 'function') throw new Error('private storage client is required');
   const objectPath = owner + '/' + assetId + '/' + digest;
   const bucket = storageClient.from(PRIVATE_BUCKET);
   if (!bucket || typeof bucket.upload !== 'function') throw new Error('storage upload interface is invalid');
