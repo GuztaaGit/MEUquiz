@@ -46,7 +46,8 @@ function isPublicIpv6(address) {
   }
 
   // 6to4 and documentation/benchmark ranges are not valid media destinations.
-  const blocked = [/^2002:/i, /^3fff:/i];
+  // 2001:db8::/32 is documentation space inside global-unicast; block it explicitly.
+  const blocked = [/^2002:/i, /^3fff:/i, /^2001:0?db8:/i];
   return !blocked.some(pattern => pattern.test(value));
 }
 
