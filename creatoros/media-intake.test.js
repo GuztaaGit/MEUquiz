@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const { intakeMedia } = require('./media-intake');
 
 const now = Date.parse('2026-12-06T05:00:00Z');
@@ -38,6 +39,37 @@ test('validates rights before fetch and returns pending-review provenance with b
   assert.equal(result.byteLength, bytes.length);
   assert.deepEqual(result.body, bytes);
   assert.equal(JSON.stringify(result).includes('secret'), false);
+});
+
+test('snapshots fetch bytes and returns a fresh body copy so the receipt hash cannot drift', async () => {
+  const adapterBytes = Buffer.from('original-synthetic-content');
+  const adapterResult = { ...fetched, body: adapterBytes, byteLength: adapterBytes.length };
+  const result = await intakeMedia({
+    inputUrl: asset.sourceUrl,
+    asset,
+    ownerId: 'owner-1',
+    assetId: 'asset-1',
+    now,
+    fetchImpl: async () => adapterResult
+  });
+  const expectedHash = crypto.createHash('sha256').update(adapterBytes).digest('hex');
+  adapterBytes.fill(0);
+  const callerCopy = result.body;
+  callerCopy.fill(0);
+  assert.equal(result.provenance.sha256, expectedHash);
+  assert.equal(crypto.createHash('sha256').update(result.body).digest('hex'), expectedHash);
+  assert.notEqual(result.body, callerCopy);
+});
+
+test('rejects a fetch adapter with inconsistent byte length', async () => {
+  await assert.rejects(intakeMedia({
+    inputUrl: asset.sourceUrl,
+    asset,
+    ownerId: 'owner-1',
+    assetId: 'asset-1',
+    now,
+    fetchImpl: async () => ({ ...fetched, byteLength: fetched.byteLength + 1 })
+  }), /byte length/);
 });
 
 test('rejects a source mismatch before network access', async () => {

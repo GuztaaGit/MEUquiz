@@ -4,7 +4,7 @@ const { fetchMediaBytes } = require('./media-fetch');
 const { safeHttpsSource, validateRights, createMediaProvenanceRecord } = require('./media-rights-provenance');
 
 function requiredId(value, label) {
-  if (typeof value !== 'string' || !value.trim() || value.trim().length > 500 || /[\x00-\x1f\x7f]/.test(value)) {
+  if (typeof value !== 'string' || !value.trim() || value.trim().length > 500 || /[\\x00-\\x1f\\x7f]/.test(value)) {
     throw new Error(label + ' is invalid');
   }
   return value.trim();
@@ -14,6 +14,8 @@ function requiredId(value, label) {
  * Compose the bounded network fetch and rights/provenance gate.
  * This is deliberately non-persistent: callers receive untrusted bytes and a
  * pending-review record, never a publish authorization or storage side effect.
+ * The body accessor returns a fresh copy so callers cannot mutate the bytes
+ * underlying the provenance hash or another consumer's view.
  */
 async function intakeMedia({ inputUrl, asset, ownerId, assetId, fetchOptions = {}, fetchImpl = fetchMediaBytes, now = Date.now() }) {
   const owner = requiredId(ownerId, 'asset owner id');
@@ -31,25 +33,37 @@ async function intakeMedia({ inputUrl, asset, ownerId, assetId, fetchOptions = {
   if (typeof fetchImpl !== 'function') throw new Error('media fetch implementation is required');
 
   const fetched = await fetchImpl(inputUrl, fetchOptions);
-  if (!fetched || typeof fetched !== 'object') throw new Error('media fetch result is invalid');
-  // Do not trust an injected fetch implementation to return a safe final URL.
+  if (!fetched || typeof fetched !== 'object' || !Buffer.isBuffer(fetched.body)) {
+    throw new Error('media fetch result is invalid');
+  }
+  // Snapshot the untrusted fetch result before hashing or exposing it. A fetch
+  // adapter retaining its original Buffer must not be able to alter the receipt.
+  const safeBody = Buffer.from(fetched.body);
+  if (!Number.isSafeInteger(fetched.byteLength) || fetched.byteLength !== safeBody.length) {
+    throw new Error('media fetch byte length is invalid');
+  }
+  // Do not trust an injected fetch implementation to return an unsafe final URL.
   safeHttpsSource(fetched.url);
 
   const record = createMediaProvenanceRecord({
     asset,
-    fetched,
+    fetched: { ...fetched, body: safeBody, byteLength: safeBody.length },
     ownerId: owner,
     assetId: id,
     now
   });
 
-  return Object.freeze({
+  const result = {
     provenance: record,
-    body: fetched.body,
     mediaKind: fetched.mediaKind || null,
     contentType: fetched.contentType,
-    byteLength: fetched.byteLength
+    byteLength: safeBody.length
+  };
+  Object.defineProperty(result, 'body', {
+    enumerable: true,
+    get: () => Buffer.from(safeBody)
   });
+  return Object.freeze(result);
 }
 
 module.exports = { intakeMedia };
