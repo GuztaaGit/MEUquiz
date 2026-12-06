@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const PRIVATE_BUCKET = 'creatoros-private-media';
 
 function required(value, label, max = 200) {
-  if (typeof value !== 'string' || !value.trim() || value.trim().length > max || /[\\u0000-\\u001f\\u007f]/.test(value)) {
+  if (typeof value !== 'string' || !value.trim() || value.trim().length > max || /[\u0000-\u001f\u007f]/.test(value)) {
     throw new Error(label + ' is invalid');
   }
   return value.trim();
@@ -40,10 +40,9 @@ async function storeIntakeAsset({ authUserId, intake, storageClient }) {
     throw new Error('provenance byte length is invalid');
   }
   const contentType = required(provenance.contentType, 'content type', 100).toLowerCase();
-  if (!/^(audio|image|video)\\/[a-z0-9.+-]+$/.test(contentType)) throw new Error('content type is invalid');
-  if (!intake || typeof intake.body !== 'object' || !Buffer.isBuffer(intake.body)) {
-    throw new Error('intake body is invalid');
-  }
+  if (!/^(audio|image|video)\/[a-z0-9.+-]+$/.test(contentType)) throw new Error('content type is invalid');
+  if (!intake || !Buffer.isBuffer(intake.body)) throw new Error('intake body is invalid');
+
   const body = Buffer.from(intake.body);
   if (body.length !== provenance.byteLength) throw new Error('intake body length does not match provenance');
   const digest = crypto.createHash('sha256').update(body).digest('hex');
