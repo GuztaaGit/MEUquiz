@@ -14,6 +14,27 @@ function hasAscii(bytes, offset, text) {
   return true;
 }
 
+function isPrintableBrand(bytes, offset) {
+  for (let i = 0; i < 4; i += 1) {
+    const code = bytes[offset + i];
+    if (code < 0x20 || code > 0x7e) return false;
+  }
+  return true;
+}
+
+function validFtypBox(bytes) {
+  if (bytes.length < 16 || !hasAscii(bytes, 4, 'ftyp')) return false;
+  const boxSize = bytes.readUInt32BE(0);
+  // ftyp must contain the box header, major brand and minor version.
+  if (boxSize < 16 || boxSize > bytes.length || (boxSize - 16) % 4 !== 0) return false;
+  if (!isPrintableBrand(bytes, 8)) return false;
+  // Compatible brands, when present, are four-byte identifiers.
+  for (let offset = 16; offset < boxSize; offset += 4) {
+    if (!isPrintableBrand(bytes, offset)) return false;
+  }
+  return true;
+}
+
 function detectMediaSignature(bytes) {
   if (!isByteView(bytes)) throw new Error('media signature input must be a byte view');
   if (bytes.byteLength < 4 || bytes.byteLength > MAX_MEDIA_BYTES) {
@@ -29,7 +50,7 @@ function detectMediaSignature(bytes) {
   if (hasAscii(bytes, 0, 'GIF87a') || hasAscii(bytes, 0, 'GIF89a')) return 'image/gif';
   if (bytes.length >= 12 && hasAscii(bytes, 0, 'RIFF') && hasAscii(bytes, 8, 'WEBP')) return 'image/webp';
   if (bytes.length >= 12 && hasAscii(bytes, 0, 'RIFF') && hasAscii(bytes, 8, 'WAVE')) return 'audio/wav';
-  if (bytes.length >= 8 && hasAscii(bytes, 4, 'ftyp')) return 'video/mp4';
+  if (validFtypBox(bytes)) return 'video/mp4';
   if (hasAscii(bytes, 0, 'ID3')) return 'audio/mpeg';
   if (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0 &&
       ((bytes[1] >> 3) & 0x03) !== 0x01 && ((bytes[1] >> 1) & 0x03) !== 0) {
