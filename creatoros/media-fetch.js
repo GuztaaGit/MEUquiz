@@ -33,7 +33,6 @@ function requestPinned(url, address, { requestImpl, timeoutMs, maxBytes }) {
 
   return new Promise((resolve, reject) => {
     let settled = false;
-    let responseSeen = false;
     const finish = (error, value) => {
       if (settled) return;
       settled = true;
@@ -61,7 +60,6 @@ function requestPinned(url, address, { requestImpl, timeoutMs, maxBytes }) {
     let request;
     try {
       request = requester(requestOptions, response => {
-        responseSeen = true;
         const status = response.statusCode || 0;
         const headers = response.headers || {};
         if ([301, 302, 303, 307, 308].includes(status)) {
@@ -76,8 +74,14 @@ function requestPinned(url, address, { requestImpl, timeoutMs, maxBytes }) {
           return;
         }
 
-        const contentLength = Number(headerValue(headers, 'content-length'));
-        if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+        const rawLength = headerValue(headers, 'content-length');
+        if (rawLength !== undefined && (!/^\\d+$/.test(String(rawLength)) || !Number.isSafeInteger(Number(rawLength)))) {
+          response.destroy?.();
+          finish(new Error('media fetch content length is invalid'));
+          return;
+        }
+        const contentLength = rawLength === undefined ? null : Number(rawLength);
+        if (contentLength !== null && contentLength > maxBytes) {
           response.destroy?.();
           finish(new Error('media fetch exceeded the byte limit'));
           return;
