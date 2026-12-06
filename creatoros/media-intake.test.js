@@ -181,3 +181,8 @@ test('rejects malformed MP4 ftyp compatible-brand alignment', () => {
   const malformed = Buffer.from([0, 0, 0, 18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0, 0x61, 0x62]);
   assert.throws(() => verifyMediaSignature(malformed, 'video/mp4'), /unsupported or unrecognized/);
 });
+
+test('accepts a valid MP4 ftyp signature in a Uint8Array view', () => {
+  const typed = new Uint8Array([0, 0, 0, 16, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0]);
+  assert.equal(verifyMediaSignature(typed, 'video/mp4'), 'video/mp4');
+});
