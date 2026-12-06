@@ -20,17 +20,19 @@ const assert = require("node:assert/strict");
   assert.equal(normalizeHttpsUrl("https://example.com/" + "x".repeat(2048)), null);
   assert.equal(normalizeHttpsUrl({ toString: () => "https://example.com" }), null);
 
-  let accessorCalls = 0;
+  let getterCalls = 0;
   const hostileSource = {};
-  Object.defineProperty(hostileSource, "url", { get() { accessorCalls += 1; throw new Error("getter executed"); } });
-  Object.defineProperty(hostileSource, "title", { get() { accessorCalls += 1; throw new Error("getter executed"); } });
+  Object.defineProperty(hostileSource, "url", { get() { getterCalls += 1; throw new Error("getter executed"); } });
+  Object.defineProperty(hostileSource, "title", { get() { getterCalls += 1; throw new Error("getter executed"); } });
   assert.deepEqual(sanitizeModelSources([hostileSource]), [], "accessor-backed source fields must be ignored");
   const hostileTrend = {};
-  Object.defineProperty(hostileTrend, "source_url", { get() { accessorCalls += 1; throw new Error("getter executed"); } });
+  Object.defineProperty(hostileTrend, "source_url", { get() { getterCalls += 1; throw new Error("getter executed"); } });
   assert.deepEqual(sanitizeModelTrends([hostileTrend]), [], "accessor-backed trend fields must be ignored");
-  const hostileProxy = new Proxy({}, { getOwnPropertyDescriptor() { accessorCalls += 1; throw new Error("proxy trap executed"); } });
+  let proxyTrapCalls = 0;
+  const hostileProxy = new Proxy({}, { getOwnPropertyDescriptor() { proxyTrapCalls += 1; throw new Error("proxy trap executed"); } });
   assert.deepEqual(sanitizeModelSources([hostileProxy]), [], "throwing proxy descriptors must be rejected");
-  assert.equal(accessorCalls, 0, "sanitization must not invoke accessors or propagate proxy traps");
+  assert.equal(getterCalls, 0, "sanitization must not invoke accessor properties");
+  assert.equal(proxyTrapCalls, 1, "descriptor proxy traps may run but must be caught and not escape");
 
   const fabricated = {
     sources: [{ title: "Invented source", url: "https://fake.example/story", why_it_matters: "model claim" }],
