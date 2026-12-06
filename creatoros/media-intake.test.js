@@ -4,10 +4,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { intakeMedia } = require('./media-intake');
+const { verifyMediaSignature } = require('./media-signature-validation');
 
 const now = Date.parse('2026-12-06T05:00:00Z');
 // Minimal synthetic MP4 ftyp signature accepted by the byte-signature gate.
-const bytes = Buffer.from('0000ftypisom');
+const bytes = Buffer.from([0, 0, 0, 16, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0]);
 const asset = {
   sourceUrl: 'https://media.example.test/asset.mp4?token=secret',
   rightsBasis: 'user-owned',
@@ -45,7 +46,7 @@ test('validates rights and actual media signature before creating pending-review
 });
 
 test('snapshots fetch bytes and returns a fresh body copy so the receipt hash cannot drift', async () => {
-  const adapterBytes = Buffer.from('0000ftypisom');
+  const adapterBytes = Buffer.from([0, 0, 0, 16, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0]);
   const adapterResult = { ...fetched, body: adapterBytes, byteLength: adapterBytes.length };
   const result = await intakeMedia({
     inputUrl: asset.sourceUrl,
@@ -167,4 +168,16 @@ test('rejects unsupported bytes before creating a provenance receipt', async () 
       return { ...fetched, body, byteLength: body.length };
     }
   }), /unsupported or unrecognized/);
+});
+
+test('rejects malformed MP4 ftyp boxes with undersized or oversized box lengths', () => {
+  const undersized = Buffer.from([0, 0, 0, 8, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0]);
+  const oversized = Buffer.from([0, 0, 0, 32, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0]);
+  assert.throws(() => verifyMediaSignature(undersized, 'video/mp4'), /unsupported or unrecognized/);
+  assert.throws(() => verifyMediaSignature(oversized, 'video/mp4'), /unsupported or unrecognized/);
+});
+
+test('rejects malformed MP4 ftyp compatible-brand alignment', () => {
+  const malformed = Buffer.from([0, 0, 0, 18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0, 0x61, 0x62]);
+  assert.throws(() => verifyMediaSignature(malformed, 'video/mp4'), /unsupported or unrecognized/);
 });
