@@ -121,3 +121,22 @@ test('rejects invalid owner or asset ids before fetch', async () => {
   }), /owner id/);
   assert.equal(calls, 0);
 });
+
+test('rejects control characters in owner and asset ids before fetch', async () => {
+  let calls = 0;
+  for (const [ownerId, assetId] of [
+    ['owner\n1', 'asset-1'],
+    ['owner-1', 'asset\u0000-1'],
+    ['owner\u007f1', 'asset-1']
+  ]) {
+    await assert.rejects(intakeMedia({
+      inputUrl: asset.sourceUrl,
+      asset,
+      ownerId,
+      assetId,
+      now,
+      fetchImpl: async () => { calls++; return fetched; }
+    }), /id is invalid/);
+  }
+  assert.equal(calls, 0);
+});
