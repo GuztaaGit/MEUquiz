@@ -99,7 +99,7 @@ test('rejects missing or failed auth before upload', async () => {
 });
 
 test('rejects mutated manifest metadata before auth or upload', async () => {
-  const manifest = fixture();
+  const manifest = JSON.parse(JSON.stringify(fixture()));
   manifest.asset.path = 'other-user/asset/hash';
   const { client, calls } = fakeClient();
   await assert.rejects(persistPrivateMediaManifest({ manifest, storageClient: client }));
@@ -108,7 +108,7 @@ test('rejects mutated manifest metadata before auth or upload', async () => {
 });
 
 test('rejects accessor-backed manifests without executing getters', async () => {
-  const manifest = fixture();
+  const manifest = JSON.parse(JSON.stringify(fixture()));
   let invoked = false;
   Object.defineProperty(manifest, 'ownerId', {
     enumerable: true,
