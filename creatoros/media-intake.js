@@ -2,6 +2,7 @@
 
 const { fetchMediaBytes } = require('./media-fetch');
 const { safeHttpsSource, validateRights, createMediaProvenanceRecord } = require('./media-rights-provenance');
+const { verifyMediaSignature } = require('./media-signature-validation');
 
 function requiredId(value, label) {
   if (typeof value !== 'string' || !value.trim() || value.trim().length > 500 || /[\u0000-\u001f\u007f]/.test(value)) {
@@ -45,9 +46,19 @@ async function intakeMedia({ inputUrl, asset, ownerId, assetId, fetchOptions = {
   // Do not trust an injected fetch implementation to return an unsafe final URL.
   safeHttpsSource(fetched.url);
 
+  // The network fetcher's MIME header is untrusted. Bind provenance to the
+  // signature actually present in the bounded bytes before creating any receipt.
+  const verifiedContentType = verifyMediaSignature(safeBody, fetched.contentType);
+  const safeFetched = {
+    ...fetched,
+    body: safeBody,
+    byteLength: safeBody.length,
+    contentType: verifiedContentType
+  };
+
   const record = createMediaProvenanceRecord({
     asset,
-    fetched: { ...fetched, body: safeBody, byteLength: safeBody.length },
+    fetched: safeFetched,
     ownerId: owner,
     assetId: id,
     now
@@ -56,7 +67,7 @@ async function intakeMedia({ inputUrl, asset, ownerId, assetId, fetchOptions = {
   const result = {
     provenance: record,
     mediaKind: fetched.mediaKind || null,
-    contentType: fetched.contentType,
+    contentType: verifiedContentType,
     byteLength: safeBody.length
   };
   Object.defineProperty(result, 'body', {
