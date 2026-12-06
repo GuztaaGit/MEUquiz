@@ -5,7 +5,7 @@ const { PRIVATE_BUCKET } = require('./private-media-storage');
 const { validatePrivateMediaManifest } = require('./private-media-manifest');
 
 const MAX_MANIFEST_BYTES = 256 * 1024;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}$/i;
 const SEGMENT = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/;
 
 function snapshotJson(value, label, depth = 0, budget = { nodes: 0 }, seen = new Set()) {
