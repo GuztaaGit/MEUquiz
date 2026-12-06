@@ -27,10 +27,12 @@ test('normalizes source URLs and removes secret query and fragment before proven
   assert.throws(() => safeHttpsSource('https://cdn.example.test:8443/a'), /HTTPS/);
 });
 
-test('requires an explicit per-asset user attestation for user-owned media', () => {
+test('requires an explicit per-asset user attestation and its reference', () => {
   assert.equal(validateRights(baseAsset, { now: NOW }).rightsBasis, 'user-owned');
   assert.throws(() => validateRights({ ...baseAsset, userAttested: false }, { now: NOW }), /attestation/);
   assert.throws(() => validateRights({ ...baseAsset, attestationId: '' }, { now: NOW }), /attestation id/);
+  const { attestationId, ...missingReference } = baseAsset;
+  assert.throws(() => validateRights(missingReference, { now: NOW }), /attestation reference/);
 });
 
 test('requires evidence for permission, public domain, CC0 and attribution for CC BY', () => {
@@ -51,6 +53,7 @@ test('rejects unknown, non-commercial, no-derivatives and share-alike licenses p
 test('rejects expired and malformed permission expiry', () => {
   assert.throws(() => validateRights({ ...baseAsset, expiresAt: '2026-12-06T03:59:59Z' }, { now: NOW }), /expired/);
   assert.throws(() => validateRights({ ...baseAsset, expiresAt: 'not-a-date' }, { now: NOW }), /expired/);
+  assert.throws(() => validateRights({ ...baseAsset, expiresAt: 1796530000000 }, { now: NOW }), /ISO date string/);
 });
 
 test('creates immutable provenance with content hash and a mandatory review hold', () => {
