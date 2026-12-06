@@ -24,7 +24,8 @@ function isPrintableBrand(bytes, offset) {
 
 function validFtypBox(bytes) {
   if (bytes.length < 16 || !hasAscii(bytes, 4, 'ftyp')) return false;
-  const boxSize = bytes.readUInt32BE(0);
+  // Avoid Buffer-only methods: the public API also accepts Uint8Array views.
+  const boxSize = bytes[0] * 0x1000000 + bytes[1] * 0x10000 + bytes[2] * 0x100 + bytes[3];
   // ftyp must contain the box header, major brand and minor version.
   if (boxSize < 16 || boxSize > bytes.length || (boxSize - 16) % 4 !== 0) return false;
   if (!isPrintableBrand(bytes, 8)) return false;
