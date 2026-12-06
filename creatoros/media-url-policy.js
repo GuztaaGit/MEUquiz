@@ -24,6 +24,7 @@ function isPublicIpv4(address) {
     ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8],
     ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24],
     ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24],
+    ['192.88.99.0', 24], // Deprecated 6to4 relay anycast; do not treat as ordinary public media origin.
     ['224.0.0.0', 4], ['240.0.0.0', 4]
   ];
   return !blocked.some(([base, prefix]) => inIpv4Range(address, base, prefix));
@@ -32,12 +33,19 @@ function isPublicIpv4(address) {
 function isPublicIpv6(address) {
   if (net.isIP(address) !== 6) return false;
   const value = address.toLowerCase();
-  // Restrict to global-unicast 2000::/3. Exclude known special-purpose ranges.
+  // Restrict to global-unicast 2000::/3.
   if (!/^[23][0-9a-f]{3}:/i.test(value)) return false;
-  const blocked = [
-    /^2001:db8:/i, /^2001:0:/i, /^2001:2:/i, /^2001:10:/i,
-    /^2002:/i, /^3fff:/i
-  ];
+
+  // The IANA special-purpose 2001::/23 block is conservatively excluded.
+  // IPv6 text may omit leading zeroes or compress a zero hextet.
+  const parts = value.split(':');
+  const secondHextet = parts[1] === '' ? 0 : Number.parseInt(parts[1], 16);
+  if (parts[0] === '2001' && Number.isInteger(secondHextet) && secondHextet >= 0 && secondHextet <= 0x7ff) {
+    return false;
+  }
+
+  // 6to4 and documentation/benchmark ranges are not valid media destinations.
+  const blocked = [/^2002:/i, /^3fff:/i];
   return !blocked.some(pattern => pattern.test(value));
 }
 
