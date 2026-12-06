@@ -2,7 +2,7 @@
 
 const crypto = require('node:crypto');
 
-const PRIVATE_BUCKET = 'creatoros-private-media';
+const PRIVATE_BUCKET = 'creatoros-video';
 
 function required(value, label, max = 200) {
   if (typeof value !== 'string' || !value.trim() || value.trim().length > max || /[\u0000-\u001f\u007f]/.test(value)) {
