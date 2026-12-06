@@ -4,7 +4,7 @@ const { fetchMediaBytes } = require('./media-fetch');
 const { safeHttpsSource, validateRights, createMediaProvenanceRecord } = require('./media-rights-provenance');
 
 function requiredId(value, label) {
-  if (typeof value !== 'string' || !value.trim() || value.trim().length > 500 || /[\\x00-\\x1f\\x7f]/.test(value)) {
+  if (typeof value !== 'string' || !value.trim() || value.trim().length > 500 || /[\u0000-\u001f\u007f]/.test(value)) {
     throw new Error(label + ' is invalid');
   }
   return value.trim();
