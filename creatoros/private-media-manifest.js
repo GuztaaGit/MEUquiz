@@ -59,6 +59,12 @@ function deepFreeze(value) {
   return value;
 }
 
+function assertOnlyKeys(value, allowed, label) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(label + ' is invalid');
+  const unexpected = Object.keys(value).filter((key) => !allowed.includes(key));
+  if (unexpected.length) throw new Error(label + ' contains unsupported fields');
+}
+
 function createPrivateMediaManifest({ provenance, storedAsset }) {
   if (!provenance || typeof provenance !== 'object' || !storedAsset || typeof storedAsset !== 'object') {
     throw new Error('provenance and stored asset are required');
@@ -138,6 +144,9 @@ function validatePrivateMediaManifest(manifest) {
       !manifest.asset || !manifest.provenance || !Array.isArray(manifest.events)) {
     throw new Error('private media manifest schema is invalid');
   }
+  assertOnlyKeys(manifest, ['schemaVersion', 'manifestId', 'ownerId', 'asset', 'provenance', 'reviewStatus', 'publishEligible', 'createdAt', 'updatedAt', 'events'], 'manifest');
+  assertOnlyKeys(manifest.asset, ['bucket', 'path', 'assetId', 'sha256', 'byteLength', 'contentType'], 'manifest asset');
+  assertOnlyKeys(manifest.provenance, ['sourceUrl', 'fetchedUrl', 'rightsBasis', 'evidenceRef', 'attribution', 'attestationId', 'permissionExpiresAt'], 'manifest provenance');
   if (manifest.reviewStatus !== 'pending-content-and-rights-review' ||
       manifest.publishEligible !== false) {
     throw new Error('manifest review hold is invalid');
