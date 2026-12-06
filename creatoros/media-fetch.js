@@ -3,6 +3,7 @@
 const https = require('node:https');
 const net = require('node:net');
 const { validateMediaUrl } = require('./media-url-policy');
+const { inspectMediaBytes } = require('./media-content-inspection');
 
 const DEFAULT_MAX_BYTES = 20 * 1024 * 1024;
 const DEFAULT_TIMEOUT_MS = 15000;
@@ -108,7 +109,15 @@ function requestPinned(url, address, { requestImpl, timeoutMs, maxBytes }) {
           }
           chunks.push(bytes);
         });
-        response.on('end', () => finish(null, { status, headers, contentType, body: Buffer.concat(chunks, total) }));
+        response.on('end', () => {
+          try {
+            const body = Buffer.concat(chunks, total);
+            const inspection = inspectMediaBytes(body, contentType);
+            finish(null, { status, headers, contentType, mediaKind: inspection.kind, body });
+          } catch (error) {
+            finish(error);
+          }
+        });
         response.on('error', error => finish(error));
         response.on('aborted', () => finish(new Error('media fetch response was aborted')));
       });
@@ -166,6 +175,7 @@ async function fetchMediaBytes(input, options = {}) {
     return Object.freeze({
       url: validated.url,
       contentType: result.contentType,
+      mediaKind: result.mediaKind,
       byteLength: result.body.length,
       body: result.body
     });
