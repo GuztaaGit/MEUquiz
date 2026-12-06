@@ -2,9 +2,10 @@
 
 const crypto = require('node:crypto');
 const { PRIVATE_BUCKET, MAX_ASSET_BYTES, validatePrivateMediaManifest } = require('./private-media-manifest');
+const { verifyMediaSignature } = require('./media-signature-validation');
 const { buildPrivateMediaRecoveryPlan } = require('./private-media-recovery-plan');
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9]{3}-[89ab][0-9]{3}-[0-9a-f]{12}$/i;
 const SEGMENT = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/;
 const MAX_MANIFEST_BYTES = 256 * 1024;
 
@@ -128,6 +129,7 @@ async function readAuthenticatedPrivateRecoverySnapshot({
   if (assetBytes.length !== manifest.asset.byteLength) throw new Error('private asset byte length mismatch');
   const actualHash = crypto.createHash('sha256').update(assetBytes).digest('hex');
   if (actualHash !== sha256) throw new Error('private asset SHA-256 mismatch');
+  verifyMediaSignature(assetBytes, manifest.asset.contentType);
 
   let videoJob = null;
   if (videoJobId !== null) {
