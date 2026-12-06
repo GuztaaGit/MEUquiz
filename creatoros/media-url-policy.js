@@ -3,7 +3,7 @@
 const net = require('node:net');
 
 const MAX_URL_LENGTH = 2048;
-const BLOCKED_SUFFIXES = ['.localhost', '.local', '.internal', '.test', '.invalid', '.example'];
+const BLOCKED_SUFFIXES = ['.localhost', '.local', '.internal', '.test', '.invalid', '.example', '.onion'];
 
 function ipv4ToNumber(address) {
   if (net.isIP(address) !== 4) return null;
@@ -33,7 +33,7 @@ function isPublicIpv6(address) {
   if (net.isIP(address) !== 6) return false;
   const value = address.toLowerCase();
   // Restrict to global-unicast 2000::/3. Exclude known special-purpose ranges.
-  if (!/^2[0-9a-f]{3}:/i.test(value)) return false;
+  if (!/^[23][0-9a-f]{3}:/i.test(value)) return false;
   const blocked = [
     /^2001:db8:/i, /^2001:0:/i, /^2001:2:/i, /^2001:10:/i,
     /^2002:/i, /^3fff:/i
