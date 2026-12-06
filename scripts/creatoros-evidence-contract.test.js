@@ -28,7 +28,9 @@ const assert = require("node:assert/strict");
   const hostileTrend = {};
   Object.defineProperty(hostileTrend, "source_url", { get() { accessorCalls += 1; throw new Error("getter executed"); } });
   assert.deepEqual(sanitizeModelTrends([hostileTrend]), [], "accessor-backed trend fields must be ignored");
-  assert.equal(accessorCalls, 0, "sanitization must inspect data descriptors without invoking getters");
+  const hostileProxy = new Proxy({}, { getOwnPropertyDescriptor() { accessorCalls += 1; throw new Error("proxy trap executed"); } });
+  assert.deepEqual(sanitizeModelSources([hostileProxy]), [], "throwing proxy descriptors must be rejected");
+  assert.equal(accessorCalls, 0, "sanitization must not invoke accessors or propagate proxy traps");
 
   const fabricated = {
     sources: [{ title: "Invented source", url: "https://fake.example/story", why_it_matters: "model claim" }],
