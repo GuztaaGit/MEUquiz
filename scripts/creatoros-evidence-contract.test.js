@@ -1,7 +1,8 @@
 const assert = require("node:assert/strict");
 
 (async () => {
-  const { mergeEvidence, normalizeHttpsUrl } = await import("../supabase/functions/_shared/creatoros-evidence.mjs");
+  const { mergeEvidence, normalizeHttpsUrl, sanitizeModelSources, sanitizeModelTrends } =
+    await import("../supabase/functions/_shared/creatoros-evidence.mjs");
 
   assert.equal(normalizeHttpsUrl("https://example.com/article#section"), "https://example.com/article");
   assert.equal(normalizeHttpsUrl("https://example.com./article"), "https://example.com/article", "DNS root dot should be canonicalized");
@@ -18,6 +19,16 @@ const assert = require("node:assert/strict");
   assert.equal(normalizeHttpsUrl("https://example.com/article"), "https://example.com/article");
   assert.equal(normalizeHttpsUrl("https://example.com/" + "x".repeat(2048)), null);
   assert.equal(normalizeHttpsUrl({ toString: () => "https://example.com" }), null);
+
+  let accessorCalls = 0;
+  const hostileSource = {};
+  Object.defineProperty(hostileSource, "url", { get() { accessorCalls += 1; throw new Error("getter executed"); } });
+  Object.defineProperty(hostileSource, "title", { get() { accessorCalls += 1; throw new Error("getter executed"); } });
+  assert.deepEqual(sanitizeModelSources([hostileSource]), [], "accessor-backed source fields must be ignored");
+  const hostileTrend = {};
+  Object.defineProperty(hostileTrend, "source_url", { get() { accessorCalls += 1; throw new Error("getter executed"); } });
+  assert.deepEqual(sanitizeModelTrends([hostileTrend]), [], "accessor-backed trend fields must be ignored");
+  assert.equal(accessorCalls, 0, "sanitization must inspect data descriptors without invoking getters");
 
   const fabricated = {
     sources: [{ title: "Invented source", url: "https://fake.example/story", why_it_matters: "model claim" }],
