@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { PRIVATE_BUCKET, storeIntakeAsset } = require('./private-media-storage');
 
+assert.equal(PRIVATE_BUCKET, 'creatoros-video', 'must match the configured private Supabase bucket');
+
 function fixture() {
   const body = Buffer.from('synthetic video bytes');
   const sha256 = crypto.createHash('sha256').update(body).digest('hex');
