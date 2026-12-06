@@ -2,7 +2,7 @@
 
 const crypto = require('node:crypto');
 
-const PRIVATE_BUCKET = 'creatoros-video';
+const { PRIVATE_BUCKET } = require('./private-media-storage');
 const MAX_ASSET_BYTES = 20 * 1024 * 1024;
 const MAX_EVENTS = 1000;
 const EVENT_TYPES = new Set(['asset.stored', 'asset.preview_created', 'asset.review_requested']);
