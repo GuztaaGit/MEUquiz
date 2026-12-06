@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 
 const PRIVATE_BUCKET = 'creatoros-video';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function required(value, label, max = 200) {
   if (typeof value !== 'string' || !value.trim() || value.trim().length > max || /[\u0000-\u001f\u007f]/.test(value)) {
@@ -35,7 +36,7 @@ async function storeIntakeAsset({ intake, storageClient }) {
   const verified = await storageClient.auth.getUser();
   const authError = verified && verified.error;
   const verifiedUserId = verified && verified.data && verified.data.user && verified.data.user.id;
-  if (authError || typeof verifiedUserId !== 'string' || !verifiedUserId.trim()) {
+  if (authError || typeof verifiedUserId !== 'string' || !UUID.test(verifiedUserId)) {
     throw new Error('Supabase user identity could not be verified');
   }
   const owner = safeSegment(verifiedUserId, 'verified user id');
