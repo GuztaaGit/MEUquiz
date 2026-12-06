@@ -15,7 +15,8 @@ test('public-address classifier rejects non-global IPv6 and accepts global unica
   for (const address of ['::1', 'fe80::1', 'fc00::1', '2001:db8::1', '2002::1']) {
     assert.equal(isPublicAddress(address), false, address);
   }
-  assert.equal(isPublicAddress('2606:4700:4700::1111', '3001:4860::8888'), true);
+  assert.equal(isPublicAddress('2606:4700:4700::1111'), true);
+  assert.equal(isPublicAddress('3001:4860::8888'), true);
 });
 
 test('URL normalization blocks unsafe schemes, credentials, ports, literals and local names', () => {
