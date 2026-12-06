@@ -15,7 +15,7 @@ function fixture() {
     intake: {
       body,
       provenance: {
-        ownerId: 'user-42',
+        ownerId: 'a1b2c3d4-1234-4abc-8def-1234567890ab',
         assetId: 'asset_1',
         sha256,
         byteLength: body.length,
@@ -27,7 +27,7 @@ function fixture() {
   };
 }
 
-function fakeStorage({ userId = 'user-42', authError = null } = {}) {
+function fakeStorage({ userId = 'a1b2c3d4-1234-4abc-8def-1234567890ab', authError = null } = {}) {
   const calls = [];
   return {
     calls,
@@ -54,7 +54,7 @@ test('stores verified bytes in fixed private bucket with immutable content-addre
   const { intake, body } = fixture();
   const storage = fakeStorage();
   const stored = await storeIntakeAsset({ intake, storageClient: storage.client });
-  assert.equal(stored.path, 'user-42/asset_1/' + intake.provenance.sha256);
+  assert.equal(stored.path, 'a1b2c3d4-1234-4abc-8def-1234567890ab/asset_1/' + intake.provenance.sha256);
   assert.equal(stored.publishEligible, false);
   assert.equal(stored.reviewStatus, 'pending-content-and-rights-review');
   assert.equal(storage.calls.length, 1);
@@ -65,8 +65,8 @@ test('stores verified bytes in fixed private bucket with immutable content-addre
 
 test('derives owner from verified Supabase user rather than caller input', async () => {
   const { intake } = fixture();
-  const storage = fakeStorage({ userId: 'other-user' });
-  await assert.rejects(storeIntakeAsset({ authUserId: 'user-42', intake, storageClient: storage.client }), /ownership/);
+  const storage = fakeStorage({ userId: 'a1b2c3d4-1234-4abc-8def-1234567890ac' });
+  await assert.rejects(storeIntakeAsset({ authUserId: 'a1b2c3d4-1234-4abc-8def-1234567890ab', intake, storageClient: storage.client }), /ownership/);
   assert.equal(storage.calls.length, 0);
 });
 
@@ -78,6 +78,13 @@ test('rejects missing or failed verified auth identity before storage access', a
   await assert.rejects(storeIntakeAsset({ intake, storageClient: failed.client }), /identity could not be verified/);
   assert.equal(noUser.calls.length, 0);
   assert.equal(failed.calls.length, 0);
+});
+
+test('rejects a non-UUID authenticated subject before storage access', async () => {
+  const { intake } = fixture();
+  const storage = fakeStorage({ userId: 'not-a-uuid' });
+  await assert.rejects(storeIntakeAsset({ intake, storageClient: storage.client }), /identity could not be verified/);
+  assert.equal(storage.calls.length, 0);
 });
 
 test('rejects unsafe verified owner path segments', async () => {
