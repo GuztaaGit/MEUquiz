@@ -15,7 +15,7 @@ const ALLOWED_BASES = new Set([
 function requiredText(value, label, max = MAX_TEXT) {
   if (typeof value !== 'string') throw new Error(label + ' is required');
   const normalized = value.trim();
-  if (!normalized || normalized.length > max || /[\\u0000-\\u001f\\u007f]/.test(normalized)) {
+  if (!normalized || normalized.length > max || /[\u0000-\u001f\u007f]/.test(normalized)) {
     throw new Error(label + ' is invalid');
   }
   return normalized;
