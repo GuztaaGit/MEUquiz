@@ -27,30 +27,46 @@ function fixture() {
   };
 }
 
-function fakeStorage({ userId = 'a1b2c3d4-1234-4abc-8def-1234567890ab', authError = null } = {}) {
+function fakeStorage({
+  userId = 'a1b2c3d4-1234-4abc-8def-1234567890ab',
+  authError = null,
+  bucketPublic = false,
+  bucketId = PRIVATE_BUCKET,
+  metadataError = null,
+  omitMetadataReader = false
+} = {}) {
   const calls = [];
-  return {
-    calls,
-    client: {
-      auth: {
-        async getUser() {
-          return { data: { user: userId ? { id: userId } : null }, error: authError };
-        }
-      },
-      from(bucket) {
-        assert.equal(bucket, PRIVATE_BUCKET);
-        return {
-          async upload(path, body, options) {
-            calls.push({ path, body: Buffer.from(body), options });
-            return { data: { path }, error: null };
-          }
-        };
+  const client = {
+    auth: {
+      async getUser() {
+        return { data: { user: userId ? { id: userId } : null }, error: authError };
       }
+    },
+    from(bucket) {
+      assert.equal(bucket, PRIVATE_BUCKET);
+      return {
+        async upload(path, body, options) {
+          calls.push({ path, body: Buffer.from(body), options });
+          return { data: { path }, error: null };
+        }
+      };
     }
   };
+  if (!omitMetadataReader) {
+    client.storage = {
+      async getBucket(name) {
+        assert.equal(name, PRIVATE_BUCKET);
+        return {
+          data: { id: bucketId, name: bucketId, public: bucketPublic },
+          error: metadataError
+        };
+      }
+    };
+  }
+  return { calls, client };
 }
 
-test('stores verified bytes in fixed private bucket with immutable content-addressed path', async () => {
+test('stores verified bytes only after confirming the fixed bucket is private', async () => {
   const { intake, body } = fixture();
   const storage = fakeStorage();
   const stored = await storeIntakeAsset({ intake, storageClient: storage.client });
@@ -61,6 +77,30 @@ test('stores verified bytes in fixed private bucket with immutable content-addre
   assert.deepEqual(storage.calls[0].body, body);
   assert.equal(storage.calls[0].options.upsert, false);
   assert.equal(storage.calls[0].options.contentType, 'video/mp4');
+});
+
+test('rejects a public bucket before uploading any asset bytes', async () => {
+  const { intake } = fixture();
+  const storage = fakeStorage({ bucketPublic: true });
+  await assert.rejects(storeIntakeAsset({ intake, storageClient: storage.client }), /confirmed private/);
+  assert.equal(storage.calls.length, 0);
+});
+
+test('rejects bucket metadata for a different bucket before upload', async () => {
+  const { intake } = fixture();
+  const storage = fakeStorage({ bucketId: 'other-bucket' });
+  await assert.rejects(storeIntakeAsset({ intake, storageClient: storage.client }), /confirmed private/);
+  assert.equal(storage.calls.length, 0);
+});
+
+test('fails closed when bucket metadata cannot be read or the reader is missing', async () => {
+  const { intake } = fixture();
+  const errored = fakeStorage({ metadataError: new Error('metadata unavailable') });
+  await assert.rejects(storeIntakeAsset({ intake, storageClient: errored.client }), /confirmed private/);
+  const missing = fakeStorage({ omitMetadataReader: true });
+  await assert.rejects(storeIntakeAsset({ intake, storageClient: missing.client }), /metadata preflight/);
+  assert.equal(errored.calls.length, 0);
+  assert.equal(missing.calls.length, 0);
 });
 
 test('derives owner from verified Supabase user rather than caller input', async () => {
