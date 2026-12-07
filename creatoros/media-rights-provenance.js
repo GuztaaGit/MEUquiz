@@ -12,10 +12,25 @@ const ALLOWED_BASES = new Set([
   'cc-by-4.0'
 ]);
 
+function ownData(object, key, label) {
+  if (!object || typeof object !== 'object') throw new Error(label + ' is required');
+  let descriptor;
+  try {
+    descriptor = Object.getOwnPropertyDescriptor(object, key);
+  } catch {
+    throw new Error(label + ' could not be safely inspected');
+  }
+  if (!descriptor) return undefined;
+  if (!Object.prototype.hasOwnProperty.call(descriptor, 'value')) {
+    throw new Error(label + ' must be an own data property');
+  }
+  return descriptor.value;
+}
+
 function requiredText(value, label, max = MAX_TEXT) {
   if (typeof value !== 'string') throw new Error(label + ' is required');
   const normalized = value.trim();
-  if (!normalized || normalized.length > max || /[\u0000-\u001f\u007f]/.test(normalized)) {
+  if (!normalized || normalized.length > max || /[\\u0000-\\u001f\\u007f]/.test(normalized)) {
     throw new Error(label + ' is invalid');
   }
   return normalized;
@@ -37,17 +52,23 @@ function safeHttpsSource(input) {
 function validateRights(asset, { now = Date.now() } = {}) {
   if (!asset || typeof asset !== 'object' || Array.isArray(asset)) throw new Error('asset rights declaration is required');
   if (!Number.isFinite(now)) throw new Error('rights validation time is invalid');
-  const sourceUrl = safeHttpsSource(asset.sourceUrl);
-  const rightsBasis = requiredText(asset.rightsBasis, 'rights basis', 64).toLowerCase();
+  const sourceUrl = safeHttpsSource(ownData(asset, 'sourceUrl', 'source URL'));
+  const rightsBasis = requiredText(ownData(asset, 'rightsBasis', 'rights basis'), 'rights basis', 64).toLowerCase();
   if (!ALLOWED_BASES.has(rightsBasis)) {
     throw new Error('rights basis is not approved; non-commercial, no-derivatives, share-alike and unknown licenses require manual review');
   }
 
-  const evidenceRef = asset.evidenceRef == null ? null : requiredText(asset.evidenceRef, 'rights evidence reference', MAX_REF);
-  const attribution = asset.attribution == null ? null : requiredText(asset.attribution, 'attribution', MAX_TEXT);
-  const attestationId = asset.attestationId == null ? null : requiredText(asset.attestationId, 'user attestation id', MAX_REF);
+  const rawEvidenceRef = ownData(asset, 'evidenceRef', 'rights evidence reference');
+  const rawAttribution = ownData(asset, 'attribution', 'attribution');
+  const rawAttestationId = ownData(asset, 'attestationId', 'user attestation id');
+  const userAttested = ownData(asset, 'userAttested', 'user attestation');
+  const rawExpiresAt = ownData(asset, 'expiresAt', 'media permission expiry');
 
-  if (rightsBasis === 'user-owned' && (asset.userAttested !== true || !attestationId)) {
+  const evidenceRef = rawEvidenceRef == null ? null : requiredText(rawEvidenceRef, 'rights evidence reference', MAX_REF);
+  const attribution = rawAttribution == null ? null : requiredText(rawAttribution, 'attribution', MAX_TEXT);
+  const attestationId = rawAttestationId == null ? null : requiredText(rawAttestationId, 'user attestation id', MAX_REF);
+
+  if (rightsBasis === 'user-owned' && (userAttested !== true || !attestationId)) {
     throw new Error('user-owned media requires an explicit user attestation and attestation reference');
   }
   if (rightsBasis === 'permission-granted' && !evidenceRef) {
@@ -62,9 +83,9 @@ function validateRights(asset, { now = Date.now() } = {}) {
   if (rightsBasis === 'cc0-1.0' && !evidenceRef) {
     throw new Error('CC0 media requires license evidence');
   }
-  if (asset.expiresAt != null) {
-    if (typeof asset.expiresAt !== 'string') throw new Error('media permission expiry must be an ISO date string');
-    const expiresAt = Date.parse(asset.expiresAt);
+  if (rawExpiresAt != null) {
+    if (typeof rawExpiresAt !== 'string') throw new Error('media permission expiry must be an ISO date string');
+    const expiresAt = Date.parse(rawExpiresAt);
     if (!Number.isFinite(expiresAt) || expiresAt <= now) throw new Error('media permission has expired or has an invalid expiry');
   }
 
@@ -74,7 +95,7 @@ function validateRights(asset, { now = Date.now() } = {}) {
     evidenceRef,
     attribution,
     attestationId,
-    expiresAt: asset.expiresAt == null ? null : new Date(asset.expiresAt).toISOString()
+    expiresAt: rawExpiresAt == null ? null : new Date(rawExpiresAt).toISOString()
   });
 }
 
@@ -82,18 +103,20 @@ function createMediaProvenanceRecord({ asset, fetched, ownerId, assetId, now = D
   const rights = validateRights(asset, { now });
   const owner = requiredText(ownerId, 'asset owner id', MAX_REF);
   const id = requiredText(assetId, 'asset id', MAX_REF);
-  if (!fetched || typeof fetched !== 'object' || !Buffer.isBuffer(fetched.body)) {
-    throw new Error('fetched media bytes are required');
-  }
-  if (!Number.isSafeInteger(fetched.byteLength) || fetched.byteLength !== fetched.body.length || fetched.byteLength < 1) {
+  const body = ownData(fetched, 'body', 'fetched media bytes');
+  const byteLength = ownData(fetched, 'byteLength', 'fetched media byte length');
+  const contentType = ownData(fetched, 'contentType', 'fetched media type');
+  const fetchedUrlInput = ownData(fetched, 'url', 'fetched media URL');
+  if (!Buffer.isBuffer(body)) throw new Error('fetched media bytes are required');
+  if (!Number.isSafeInteger(byteLength) || byteLength !== body.length || byteLength < 1) {
     throw new Error('fetched media byte length is invalid');
   }
-  if (typeof fetched.contentType !== 'string' || !/^(audio|image|video)\/[a-z0-9][a-z0-9.+-]*$/i.test(fetched.contentType)) {
+  if (typeof contentType !== 'string' || !/^(audio|image|video)\\/[a-z0-9][a-z0-9.+-]*$/i.test(contentType)) {
     throw new Error('fetched media type is invalid');
   }
-  const mediaKind = fetched.contentType.slice(0, fetched.contentType.indexOf('/')).toLowerCase();
-  const fetchedUrl = safeHttpsSource(fetched.url);
-  const sha256 = crypto.createHash('sha256').update(fetched.body).digest('hex');
+  const mediaKind = contentType.slice(0, contentType.indexOf('/')).toLowerCase();
+  const fetchedUrl = safeHttpsSource(fetchedUrlInput);
+  const sha256 = crypto.createHash('sha256').update(Buffer.from(body)).digest('hex');
 
   return Object.freeze({
     schemaVersion: 1,
@@ -106,9 +129,9 @@ function createMediaProvenanceRecord({ asset, fetched, ownerId, assetId, now = D
     attribution: rights.attribution,
     attestationId: rights.attestationId,
     permissionExpiresAt: rights.expiresAt,
-    contentType: fetched.contentType,
+    contentType,
     mediaKind,
-    byteLength: fetched.byteLength,
+    byteLength,
     sha256,
     receivedAt: new Date(now).toISOString(),
     reviewStatus: 'pending-content-and-rights-review',
