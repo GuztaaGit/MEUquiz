@@ -35,7 +35,7 @@ function mockRequest(responses, inspect) {
 
 test('pins HTTPS socket lookup to validated address and bounds returned bytes', async () => {
   let lookupCalled = false;
-  const mp4 = Buffer.from([0, 0, 0, 24, ...Buffer.from('ftypisom'), 0, 0, 0, 0]);
+  const mp4 = Buffer.from([0, 0, 0, 16, ...Buffer.from('ftypisom'), 0, 0, 0, 0]);
   const result = await fetchMediaBytes('https://cdn.example.com/file.mp4', {
     resolveHost: async () => ['8.8.8.8'],
     requestImpl: mockRequest([{ body: [mp4] }], options => {
