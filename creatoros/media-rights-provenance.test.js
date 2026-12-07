@@ -75,6 +75,43 @@ test('creates immutable provenance with signature-derived media kind and mandato
   assert.equal(JSON.stringify(record).includes('secret'), false);
 });
 
+
+test('rejects accessor-backed rights fields without invoking getters', () => {
+  let invoked = false;
+  const unsafeAsset = { ...baseAsset };
+  Object.defineProperty(unsafeAsset, 'sourceUrl', {
+    enumerable: true,
+    get() { invoked = true; return baseAsset.sourceUrl; }
+  });
+  assert.throws(() => validateRights(unsafeAsset, { now: NOW }), /own data property/);
+  assert.equal(invoked, false);
+});
+
+test('rejects accessor-backed fetched metadata and top-level options without invoking getters', () => {
+  let invoked = false;
+  const unsafeFetched = { ...fetched };
+  Object.defineProperty(unsafeFetched, 'contentType', {
+    enumerable: true,
+    get() { invoked = true; return 'video/mp4'; }
+  });
+  assert.throws(() => createMediaProvenanceRecord({
+    asset: baseAsset,
+    fetched: unsafeFetched,
+    ownerId: 'owner-1',
+    assetId: 'asset-1',
+    now: NOW
+  }), /own data property/);
+  assert.equal(invoked, false);
+
+  const unsafeOptions = {};
+  Object.defineProperty(unsafeOptions, 'asset', {
+    enumerable: true,
+    get() { invoked = true; return baseAsset; }
+  });
+  assert.throws(() => createMediaProvenanceRecord(unsafeOptions), /own data property/);
+  assert.equal(invoked, false);
+});
+
 test('rejects inconsistent byte metadata, empty payload and non-media MIME', () => {
   assert.throws(() => createMediaProvenanceRecord({ asset: baseAsset, fetched: { ...fetched, byteLength: 1 }, ownerId: 'o', assetId: 'a', now: NOW }), /byte length/);
   assert.throws(() => createMediaProvenanceRecord({ asset: baseAsset, fetched: { ...fetched, body: Buffer.alloc(0), byteLength: 0 }, ownerId: 'o', assetId: 'a', now: NOW }), /byte length/);
