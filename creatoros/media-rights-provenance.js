@@ -15,7 +15,7 @@ const ALLOWED_BASES = new Set([
 function requiredText(value, label, max = MAX_TEXT) {
   if (typeof value !== 'string') throw new Error(label + ' is required');
   const normalized = value.trim();
-  if (!normalized || normalized.length > max || /[\u0000-\u001f\u007f]/.test(normalized)) {
+  if (!normalized || normalized.length > max || /[\\u0000-\\u001f\\u007f]/.test(normalized)) {
     throw new Error(label + ' is invalid');
   }
   return normalized;
@@ -88,9 +88,10 @@ function createMediaProvenanceRecord({ asset, fetched, ownerId, assetId, now = D
   if (!Number.isSafeInteger(fetched.byteLength) || fetched.byteLength !== fetched.body.length || fetched.byteLength < 1) {
     throw new Error('fetched media byte length is invalid');
   }
-  if (typeof fetched.contentType !== 'string' || !/^(audio|image|video)\//.test(fetched.contentType)) {
+  if (typeof fetched.contentType !== 'string' || !/^(audio|image|video)\\//.test(fetched.contentType)) {
     throw new Error('fetched media type is invalid');
   }
+  const mediaKind = fetched.contentType.slice(0, fetched.contentType.indexOf('/'));
   const fetchedUrl = safeHttpsSource(fetched.url);
   const sha256 = crypto.createHash('sha256').update(fetched.body).digest('hex');
 
@@ -105,6 +106,7 @@ function createMediaProvenanceRecord({ asset, fetched, ownerId, assetId, now = D
     attribution: rights.attribution,
     attestationId: rights.attestationId,
     permissionExpiresAt: rights.expiresAt,
+    mediaKind,
     contentType: fetched.contentType,
     byteLength: fetched.byteLength,
     sha256,
