@@ -30,25 +30,57 @@ function isPublicIpv4(address) {
   return !blocked.some(([base, prefix]) => inIpv4Range(address, base, prefix));
 }
 
+function ipv6ToBigInt(address) {
+  if (net.isIP(address) !== 6) return null;
+  let value = address.toLowerCase();
+  if (value.includes('.')) {
+    const lastColon = value.lastIndexOf(':');
+    const ipv4 = ipv4ToNumber(value.slice(lastColon + 1));
+    if (ipv4 === null) return null;
+    value = value.slice(0, lastColon + 1) +
+      ((ipv4 >>> 16) & 0xffff).toString(16) + ':' + (ipv4 & 0xffff).toString(16);
+  }
+  const halves = value.split('::');
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(':') : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const missing = 8 - left.length - right.length;
+  if ((halves.length === 1 && missing !== 0) || (halves.length === 2 && missing < 1)) return null;
+  const groups = [...left, ...Array(missing).fill('0'), ...right];
+  if (groups.length !== 8 || groups.some(group => !/^[0-9a-f]{1,4}$/.test(group))) return null;
+  return groups.reduce((result, group) => (result << 16n) | BigInt('0x' + group), 0n);
+}
+
+function inIpv6Range(address, base, prefix) {
+  const value = ipv6ToBigInt(address);
+  const network = ipv6ToBigInt(base);
+  if (value === null || network === null) return false;
+  const shift = BigInt(128 - prefix);
+  return (value >> shift) === (network >> shift);
+}
+
 function isPublicIpv6(address) {
   if (net.isIP(address) !== 6) return false;
   const value = address.toLowerCase();
   // Restrict to global-unicast 2000::/3.
   if (!/^[23][0-9a-f]{3}:/i.test(value)) return false;
 
-  // Conservatively exclude 2001:0000::/21, which covers the protocol/special-use
+  // Conservatively exclude 2001:0000::/21, which covers protocol/special-use
   // allocations near the start of 2001::; this is intentionally broader than /23.
-  // IPv6 text may omit leading zeroes or compress a zero hextet.
   const parts = value.split(':');
   const secondHextet = parts[1] === '' ? 0 : Number.parseInt(parts[1], 16);
   if (parts[0] === '2001' && Number.isInteger(secondHextet) && secondHextet >= 0 && secondHextet <= 0x7ff) {
     return false;
   }
 
-  // 6to4 and documentation/benchmark ranges are not valid media destinations.
-  // 2001:db8::/32 is documentation space inside global-unicast; block it explicitly.
+  // 6to4, documentation/benchmark and NAT64 translation ranges are not
+  // ordinary public media destinations. NAT64 can encode private IPv4 targets.
   const blocked = [/^2002:/i, /^3fff:/i, /^2001:0?db8:/i];
-  return !blocked.some(pattern => pattern.test(value));
+  if (blocked.some(pattern => pattern.test(value))) return false;
+  return ![
+    ['64:ff9b::', 96], // Well-known NAT64 prefix
+    ['64:ff9b:1::', 48] // Local-use NAT64 prefix
+  ].some(([base, prefix]) => inIpv6Range(address, base, prefix));
 }
 
 function isPublicAddress(address) {
