@@ -26,6 +26,7 @@ function mockRequest(responses, inspect) {
         const response = Readable.from(next.body || []);
         response.statusCode = next.status || 200;
         response.headers = next.headers || { 'content-type': 'video/mp4' };
+        if (next.headersDistinct) response.headersDistinct = next.headersDistinct;
         callback(response);
       });
     };
@@ -128,4 +129,30 @@ test('rejects ambiguous duplicate Content-Length header values', async () => {
       body: [mp4]
     }])
   }), /content length is ambiguous/);
+});
+
+
+test('rejects duplicate Content-Type headers even when normalized value appears usable', async () => {
+  const mp4 = Buffer.from([0, 0, 0, 16, ...Buffer.from('ftypisom'), 0, 0, 0, 0]);
+  await assert.rejects(fetchMediaBytes('https://cdn.example.com/file.mp4', {
+    resolveHost: async () => ['8.8.8.8'],
+    requestImpl: mockRequest([{
+      headers: { 'content-type': 'video/mp4' },
+      headersDistinct: { 'content-type': ['video/mp4', 'text/html'] },
+      body: [mp4]
+    }])
+  }), /content-type header is ambiguous/);
+});
+
+test('rejects duplicate Location headers before following a redirect', async () => {
+  let requests = 0;
+  await assert.rejects(fetchMediaBytes('https://cdn.example.com/start.mp4', {
+    resolveHost: async () => ['8.8.8.8'],
+    requestImpl: mockRequest([{
+      status: 302,
+      headers: { location: 'https://cdn.example.com/safe.mp4' },
+      headersDistinct: { location: ['https://cdn.example.com/safe.mp4', 'https://127.0.0.1/private'] }
+    }], () => { requests += 1; })
+  }), /location header is ambiguous/);
+  assert.equal(requests, 1);
 });
