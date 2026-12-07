@@ -8,7 +8,7 @@ const { inspectMediaBytes } = require('./media-content-inspection');
 const DEFAULT_MAX_BYTES = 20 * 1024 * 1024;
 const DEFAULT_TIMEOUT_MS = 15000;
 const DEFAULT_MAX_REDIRECTS = 3;
-const MEDIA_TYPES = /^(?:audio|image|video)\//;
+const MEDIA_TYPES = /^(?:audio|image|video)\\//;
 
 function headerValue(headers, name) {
   const value = headers && headers[name.toLowerCase()];
@@ -111,6 +111,9 @@ function requestPinned(url, address, { requestImpl, timeoutMs, maxBytes }) {
         });
         response.on('end', () => {
           try {
+            if (contentLength !== null && total !== contentLength) {
+              throw new Error('media fetch content length mismatch');
+            }
             const body = Buffer.concat(chunks, total);
             const inspection = inspectMediaBytes(body, contentType);
             finish(null, { status, headers, contentType, mediaKind: inspection.kind, body });
