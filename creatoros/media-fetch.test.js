@@ -117,3 +117,15 @@ test('rejects bytes beyond declared Content-Length even when under the overall l
     }])
   }), /content length mismatch/);
 });
+
+
+test('rejects ambiguous duplicate Content-Length header values', async () => {
+  const mp4 = Buffer.from([0, 0, 0, 16, ...Buffer.from('ftypisom'), 0, 0, 0, 0]);
+  await assert.rejects(fetchMediaBytes('https://cdn.example.com/file.mp4', {
+    resolveHost: async () => ['8.8.8.8'],
+    requestImpl: mockRequest([{
+      headers: { 'content-type': 'video/mp4', 'content-length': [String(mp4.length), String(mp4.length)] },
+      body: [mp4]
+    }])
+  }), /content length is ambiguous/);
+});
