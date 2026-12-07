@@ -129,7 +129,7 @@ test('rejects duplicate wire Content-Length values even when identical', async (
       headersDistinct: { 'content-type': ['video/mp4'], 'content-length': [String(mp4.length), String(mp4.length)] },
       body: [mp4]
     }])
-  }), /content length is ambiguous/);
+  }), /content-length header is ambiguous/);
 });
 
 test('rejects duplicate distinct Content-Type values', async () => {
