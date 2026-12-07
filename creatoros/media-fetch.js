@@ -10,9 +10,19 @@ const DEFAULT_TIMEOUT_MS = 15000;
 const DEFAULT_MAX_REDIRECTS = 3;
 const MEDIA_TYPES = /^(?:audio|image|video)\//;
 
-function headerValue(headers, name) {
-  const value = headers && headers[name.toLowerCase()];
-  return Array.isArray(value) ? value[0] : value;
+function singleHeaderValue(headers, headersDistinct, name) {
+  const key = name.toLowerCase();
+  const distinctValues = headersDistinct && headersDistinct[key];
+  if (Array.isArray(distinctValues) && distinctValues.length > 1) {
+    throw new Error(`media fetch ${key} header is ambiguous`);
+  }
+  const value = headers && headers[key];
+  if (Array.isArray(value) && value.length > 1) {
+    throw new Error(`media fetch ${key} header is ambiguous`);
+  }
+  if (Array.isArray(value)) return value[0];
+  if (value === undefined && Array.isArray(distinctValues)) return distinctValues[0];
+  return value;
 }
 
 function validateOptions(options) {
@@ -63,8 +73,16 @@ function requestPinned(url, address, { requestImpl, timeoutMs, maxBytes }) {
       request = requester(requestOptions, response => {
         const status = response.statusCode || 0;
         const headers = response.headers || {};
+        const headersDistinct = response.headersDistinct || null;
         if ([301, 302, 303, 307, 308].includes(status)) {
-          const location = headerValue(headers, 'location');
+          let location;
+          try {
+            location = singleHeaderValue(headers, headersDistinct, 'location');
+          } catch (error) {
+            response.destroy?.();
+            finish(error);
+            return;
+          }
           response.resume?.();
           finish(null, { status, location, headers, body: Buffer.alloc(0) });
           return;
@@ -75,13 +93,14 @@ function requestPinned(url, address, { requestImpl, timeoutMs, maxBytes }) {
           return;
         }
 
-        const rawContentLength = headers && headers['content-length'];
-        if (Array.isArray(rawContentLength) && rawContentLength.length !== 1) {
+        let rawLength;
+        try {
+          rawLength = singleHeaderValue(headers, headersDistinct, 'content-length');
+        } catch (error) {
           response.destroy?.();
-          finish(new Error('media fetch content length is ambiguous'));
+          finish(error);
           return;
         }
-        const rawLength = Array.isArray(rawContentLength) ? rawContentLength[0] : rawContentLength;
         if (rawLength !== undefined && (!(typeof rawLength === 'string' && rawLength.length > 0 && rawLength.length <= 15 && [...rawLength].every(character => character >= '0' && character <= '9')) || !Number.isSafeInteger(Number(rawLength)))) {
           response.destroy?.();
           finish(new Error('media fetch content length is invalid'));
@@ -93,7 +112,14 @@ function requestPinned(url, address, { requestImpl, timeoutMs, maxBytes }) {
           finish(new Error('media fetch exceeded the byte limit'));
           return;
         }
-        const rawType = headerValue(headers, 'content-type');
+        let rawType;
+        try {
+          rawType = singleHeaderValue(headers, headersDistinct, 'content-type');
+        } catch (error) {
+          response.destroy?.();
+          finish(error);
+          return;
+        }
         const contentType = typeof rawType === 'string' ? rawType.split(';', 1)[0].trim().toLowerCase() : '';
         if (!MEDIA_TYPES.test(contentType) && contentType !== 'application/octet-stream') {
           response.destroy?.();
