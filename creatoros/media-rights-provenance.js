@@ -88,9 +88,10 @@ function createMediaProvenanceRecord({ asset, fetched, ownerId, assetId, now = D
   if (!Number.isSafeInteger(fetched.byteLength) || fetched.byteLength !== fetched.body.length || fetched.byteLength < 1) {
     throw new Error('fetched media byte length is invalid');
   }
-  if (typeof fetched.contentType !== 'string' || !/^(audio|image|video)\//.test(fetched.contentType)) {
+  if (typeof fetched.contentType !== 'string' || !/^(audio|image|video)\/[a-z0-9][a-z0-9.+-]*$/i.test(fetched.contentType)) {
     throw new Error('fetched media type is invalid');
   }
+  const mediaKind = fetched.contentType.slice(0, fetched.contentType.indexOf('/')).toLowerCase();
   const fetchedUrl = safeHttpsSource(fetched.url);
   const sha256 = crypto.createHash('sha256').update(fetched.body).digest('hex');
 
@@ -106,6 +107,7 @@ function createMediaProvenanceRecord({ asset, fetched, ownerId, assetId, now = D
     attestationId: rights.attestationId,
     permissionExpiresAt: rights.expiresAt,
     contentType: fetched.contentType,
+    mediaKind,
     byteLength: fetched.byteLength,
     sha256,
     receivedAt: new Date(now).toISOString(),
