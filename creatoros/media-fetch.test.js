@@ -26,6 +26,7 @@ function mockRequest(responses, inspect) {
         const response = Readable.from(next.body || []);
         response.statusCode = next.status || 200;
         response.headers = next.headers || { 'content-type': 'video/mp4' };
+        if (next.headersDistinct) response.headersDistinct = next.headersDistinct;
         callback(response);
       });
     };
@@ -116,4 +117,17 @@ test('rejects bytes beyond declared Content-Length even when under the overall l
       body: [mp4]
     }])
   }), /content length mismatch/);
+});
+
+
+test('rejects duplicate wire Content-Length values even when identical', async () => {
+  const mp4 = Buffer.from([0, 0, 0, 16, ...Buffer.from('ftypisom'), 0, 0, 0, 0]);
+  await assert.rejects(fetchMediaBytes('https://cdn.example.com/file.mp4', {
+    resolveHost: async () => ['8.8.8.8'],
+    requestImpl: mockRequest([{
+      headers: { 'content-type': 'video/mp4', 'content-length': String(mp4.length) },
+      headersDistinct: { 'content-type': ['video/mp4'], 'content-length': [String(mp4.length), String(mp4.length)] },
+      body: [mp4]
+    }])
+  }), /content length is ambiguous/);
 });
