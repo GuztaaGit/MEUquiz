@@ -128,7 +128,7 @@ test('rejects ambiguous duplicate Content-Length header values', async () => {
       headers: { 'content-type': 'video/mp4', 'content-length': [String(mp4.length), String(mp4.length)] },
       body: [mp4]
     }])
-  }), /content length is ambiguous/);
+  }), /content-length header is ambiguous/);
 });
 
 
@@ -155,4 +155,17 @@ test('rejects duplicate Location headers before following a redirect', async () 
     }], () => { requests += 1; })
   }), /location header is ambiguous/);
   assert.equal(requests, 1);
+});
+
+
+test('rejects duplicate distinct Content-Length values from the raw HTTP header view', async () => {
+  const mp4 = Buffer.from([0, 0, 0, 16, ...Buffer.from('ftypisom'), 0, 0, 0, 0]);
+  await assert.rejects(fetchMediaBytes('https://cdn.example.com/file.mp4', {
+    resolveHost: async () => ['8.8.8.8'],
+    requestImpl: mockRequest([{
+      headers: { 'content-type': 'video/mp4', 'content-length': String(mp4.length) },
+      headersDistinct: { 'content-type': ['video/mp4'], 'content-length': [String(mp4.length), String(mp4.length)] },
+      body: [mp4]
+    }])
+  }), /content-length header is ambiguous/);
 });
