@@ -5,7 +5,11 @@ const { safeHttpsSource, validateRights, createMediaProvenanceRecord } = require
 const { verifyMediaSignature } = require('./media-signature-validation');
 
 function requiredId(value, label) {
-  if (typeof value !== 'string' || !value.trim() || value.trim().length > 500 || /[\\u0000-\\u001f\\u007f]/.test(value)) {
+  const hasControl = typeof value === 'string' && Array.from(value).some((character) => {
+    const code = character.charCodeAt(0);
+    return code <= 0x1f || code === 0x7f;
+  });
+  if (typeof value !== 'string' || !value.trim() || value.trim().length > 500 || hasControl) {
     throw new Error(label + ' is invalid');
   }
   return value.trim();
@@ -37,7 +41,6 @@ async function intakeMedia({ inputUrl, asset, ownerId, assetId, fetchOptions = {
     throw new Error('media input URL does not match the rights declaration source');
   }
 
-  // Fail rights, expiry and attestation checks before any network request.
   validateRights(asset, { now });
   if (typeof fetchImpl !== 'function') throw new Error('media fetch implementation is required');
 
@@ -45,17 +48,13 @@ async function intakeMedia({ inputUrl, asset, ownerId, assetId, fetchOptions = {
   if (!fetched || typeof fetched !== 'object' || !Buffer.isBuffer(fetched.body)) {
     throw new Error('media fetch result is invalid');
   }
-  // Snapshot the untrusted fetch result before hashing or exposing it. A fetch
-  // adapter retaining its original Buffer must not be able to alter the receipt.
   const safeBody = Buffer.from(fetched.body);
   if (!Number.isSafeInteger(fetched.byteLength) || fetched.byteLength !== safeBody.length) {
     throw new Error('media fetch byte length is invalid');
   }
-  // Do not trust an injected fetch implementation to return an unsafe final URL.
   safeHttpsSource(fetched.url);
 
-  // The network fetcher's MIME header is untrusted. Bind provenance to the
-  // signature actually present in the bounded bytes before creating any receipt.
+  // MIME and media kind are derived from the bytes, not trusted adapter labels.
   const verifiedContentType = verifyMediaSignature(safeBody, fetched.contentType);
   const verifiedMediaKind = mediaKindForContentType(verifiedContentType);
   const safeFetched = {
@@ -76,7 +75,6 @@ async function intakeMedia({ inputUrl, asset, ownerId, assetId, fetchOptions = {
 
   const result = {
     provenance: record,
-    // Never route intake based on an untrusted adapter-supplied mediaKind.
     mediaKind: verifiedMediaKind,
     contentType: verifiedContentType,
     byteLength: safeBody.length
