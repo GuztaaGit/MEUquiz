@@ -19,3 +19,30 @@ if(kind==='sensor'){el('vl-sensor').onclick=function(){state.sensor=!state.senso
 function updateMachine(){el('vl-box').style.left=state.motor?'70%':'10%';el('vl-light').classList.toggle('on',state.motor);el('vl-light').textContent=state.motor?'⚙️':'○';el('vl-state').textContent=state.motor?'ESTADO: SAÍDA ATIVA':'ESTADO: DESLIGADO';}
 function showFeedback(ok,msg){var f=el('vl-feedback');f.className='vl-feedback'+(ok?' good':'');f.textContent=msg;}
 })();
+
+/* Acesso destacado ao laboratório no painel inicial. */
+(function(){
+  function addLabHomeShortcut(){
+    var app=document.getElementById('app-screen');
+    var main=document.getElementById('mc');
+    var homeNav=document.getElementById('n-dashboard');
+    if(!app||!app.classList.contains('active')||!main||!homeNav||!homeNav.classList.contains('active'))return;
+    if(document.getElementById('vl-dashboard-shortcut'))return;
+    var card=document.createElement('section');
+    card.id='vl-dashboard-shortcut';
+    card.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:0 0 1rem;padding:1rem 1.2rem;border:1px solid rgba(129,151,255,.45);border-radius:16px;background:linear-gradient(115deg,rgba(70,105,255,.18),rgba(124,92,252,.14));box-shadow:0 12px 36px rgba(30,50,120,.16)';
+    var copy=document.createElement('div');
+    copy.innerHTML='<strong style="display:block;font-size:1rem;color:#eef2ff;margin-bottom:.3rem">🧪 Laboratório Virtual</strong><span style="display:block;color:#aebbe0;font-size:.78rem;line-height:1.5">Monte circuitos, teste comandos e pratique os conceitos dos níveis.</span>';
+    var button=document.createElement('button');
+    button.type='button';button.textContent='Abrir laboratório →';
+    button.style.cssText='border:1px solid #8296ff88;background:linear-gradient(135deg,#526dff,#7855ef);color:#fff;border-radius:10px;padding:.75rem 1rem;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap';
+    button.onclick=function(){if(typeof go==='function')go('lab');};
+    card.appendChild(copy);card.appendChild(button);main.prepend(card);
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var main=document.getElementById('mc');if(!main)return;
+    addLabHomeShortcut();
+    var observer=new MutationObserver(function(){addLabHomeShortcut();});
+    observer.observe(main,{childList:true,subtree:true});
+  });
+})();
