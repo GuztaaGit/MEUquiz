@@ -26,6 +26,12 @@ function mockRequest(responses, inspect) {
         const response = Readable.from(next.body || []);
         response.statusCode = next.status || 200;
         response.headers = next.headers || { 'content-type': 'video/mp4' };
+        response.headersDistinct = next.headersDistinct || Object.fromEntries(
+          Object.entries(response.headers).map(([name, value]) => [
+            name.toLowerCase(),
+            Array.isArray(value) ? value.map(String) : [String(value)]
+          ])
+        );
         callback(response);
       });
     };
@@ -127,5 +133,35 @@ test('rejects ambiguous duplicate Content-Length header values', async () => {
       headers: { 'content-type': 'video/mp4', 'content-length': [String(mp4.length), String(mp4.length)] },
       body: [mp4]
     }])
-  }), /content length is ambiguous/);
+  }), /content-length header is ambiguous/);
+});
+
+test('rejects duplicate distinct Content-Type values even when normalized header keeps one', async () => {
+  const mp4 = Buffer.from([0, 0, 0, 16, ...Buffer.from('ftypisom'), 0, 0, 0, 0]);
+  await assert.rejects(fetchMediaBytes('https://cdn.example.com/file.mp4', {
+    resolveHost: async () => ['8.8.8.8'],
+    requestImpl: mockRequest([{
+      headers: { 'content-type': 'video/mp4', 'content-length': String(mp4.length) },
+      headersDistinct: {
+        'content-type': ['video/mp4', 'text/html'],
+        'content-length': [String(mp4.length)]
+      },
+      body: [mp4]
+    }])
+  }), /content-type header is ambiguous/);
+});
+
+test('rejects duplicate distinct redirect Location values before following either', async () => {
+  let requestCount = 0;
+  await assert.rejects(fetchMediaBytes('https://cdn.example.com/start.mp4', {
+    resolveHost: async () => ['8.8.8.8'],
+    requestImpl: mockRequest([{
+      status: 302,
+      headers: { location: 'https://cdn.example.com/safe.mp4' },
+      headersDistinct: {
+        location: ['https://cdn.example.com/safe.mp4', 'https://127.0.0.1/private'],
+      }
+    }], () => { requestCount += 1; })
+  }), /location header is ambiguous/);
+  assert.equal(requestCount, 1);
 });
