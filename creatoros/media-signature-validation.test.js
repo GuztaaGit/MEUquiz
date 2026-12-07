@@ -11,7 +11,7 @@ const samples = [
   ['image/webp', Buffer.from('RIFF0000WEBP')],
   ['audio/wav', Buffer.from('RIFF0000WAVE')],
   ['audio/mpeg', Buffer.from([0xff, 0xfb, 0x90, 0x00])],
-  ['video/mp4', Buffer.from('0000ftypisom')]
+  ['video/mp4', Buffer.from([0, 0, 0, 16, ...Buffer.from('ftypisom'), 0, 0, 0, 0])]
 ];
 
 for (const [mime, bytes] of samples) {
