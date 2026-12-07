@@ -12,7 +12,7 @@ const asset = {
 };
 
 test('accepts ordinary hyphenated owner and asset IDs', async () => {
-  const body = Buffer.from('0000ftypisom');
+  const body = Buffer.from([0, 0, 0, 16, ...Buffer.from('ftypisom'), 0, 0, 0, 0]);
   const result = await intakeMedia({
     inputUrl: asset.sourceUrl,
     asset,
