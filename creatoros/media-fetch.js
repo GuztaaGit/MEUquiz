@@ -75,7 +75,13 @@ function requestPinned(url, address, { requestImpl, timeoutMs, maxBytes }) {
           return;
         }
 
-        const rawLength = headerValue(headers, 'content-length');
+        const rawContentLength = headers && headers['content-length'];
+        if (Array.isArray(rawContentLength) && rawContentLength.length !== 1) {
+          response.destroy?.();
+          finish(new Error('media fetch content length is ambiguous'));
+          return;
+        }
+        const rawLength = Array.isArray(rawContentLength) ? rawContentLength[0] : rawContentLength;
         if (rawLength !== undefined && (!(typeof rawLength === 'string' && rawLength.length > 0 && rawLength.length <= 15 && [...rawLength].every(character => character >= '0' && character <= '9')) || !Number.isSafeInteger(Number(rawLength)))) {
           response.destroy?.();
           finish(new Error('media fetch content length is invalid'));
