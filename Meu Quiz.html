@@ -2074,9 +2074,9 @@ go = function(target){
 };
 
 const originalFetchQuiz = fetchQuiz;
-fetchQuiz = async function(id){
+fetchQuiz = async function(id,generationToken){
   if (!subscriptionActive) return renderPaywall();
-  return originalFetchQuiz(id);
+  return originalFetchQuiz(id,generationToken);
 };
 
 </script>
