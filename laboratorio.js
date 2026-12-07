@@ -36,7 +36,7 @@ function showFeedback(ok,msg){var f=el('vl-feedback');f.className='vl-feedback'+
     var button=document.createElement('button');
     button.type='button';button.textContent='Abrir laboratório →';
     button.style.cssText='border:1px solid #8296ff88;background:linear-gradient(135deg,#526dff,#7855ef);color:#fff;border-radius:10px;padding:.75rem 1rem;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap';
-    button.onclick=function(){if(typeof go==='function')go('lab');};
+    button.onclick=function(){var nav=el('n-lab');try{if(nav){nav.click();return;}if(typeof window.go==='function'){window.go('lab');return;}if(typeof window.renderLaboratorio==='function'){window.renderLaboratorio();}}catch(err){console.error('Falha ao abrir o Laboratório Virtual:',err);if(typeof window.renderLaboratorio==='function')window.renderLaboratorio();}};
     card.appendChild(copy);card.appendChild(button);main.prepend(card);
   }
   document.addEventListener('DOMContentLoaded',function(){
