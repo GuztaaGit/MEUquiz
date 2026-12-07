@@ -329,6 +329,7 @@ h1,h2,h3,h4{letter-spacing:-.035em}
 @media(max-width:650px){.analytics-consent{left:.6rem;right:.6rem;bottom:86px;display:flex;flex-direction:column;align-items:stretch;padding:.85rem}.analytics-consent-actions{display:grid;grid-template-columns:1fr 1fr}.analytics-consent-actions .btn{width:100%;font-size:.72rem;padding:.6rem}}
 .conv-wrap{max-width:1180px;margin:0 auto}.conv-toolbar{display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem}.conv-controls{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap}.conv-control{border:1px solid var(--border2);background:var(--card);color:var(--text2);padding:.5rem .75rem;border-radius:999px;cursor:pointer}.conv-control.active{background:var(--accent);color:#fff;border-color:var(--accent)}.conv-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;margin-bottom:1rem}.conv-card{background:linear-gradient(145deg,var(--card),var(--bg2));border:1px solid var(--border);border-radius:15px;padding:1rem}.conv-card .k{font-size:.72rem;color:var(--text2)}.conv-card .v{font-family:'Syne',sans-serif;font-size:1.55rem;font-weight:800;margin:.35rem 0}.conv-card .s{font-size:.68rem;color:var(--text2)}.conv-section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1rem;margin-bottom:.8rem}.conv-section h3{font-size:1rem;margin-bottom:.8rem}.conv-funnel-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(100px,2fr) 70px 65px;gap:.65rem;align-items:center;padding:.65rem 0;border-bottom:1px solid var(--border);font-size:.78rem}.conv-funnel-row:last-child{border-bottom:0}.conv-bar-track{height:10px;background:var(--bg2);border-radius:99px;overflow:hidden}.conv-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px}.conv-daily{display:grid;grid-template-columns:repeat(7,1fr);gap:.5rem;align-items:end;min-height:170px}.conv-day{display:flex;flex-direction:column;align-items:center;gap:.35rem;font-size:.64rem;color:var(--text2)}.conv-day-bars{height:130px;width:100%;display:flex;align-items:end;justify-content:center;gap:3px}.conv-day-bars i{width:18%;max-width:18px;border-radius:5px 5px 0 0;min-height:2px}.conv-legend{display:flex;gap:.8rem;flex-wrap:wrap;font-size:.68rem;color:var(--text2);margin-bottom:.6rem}.conv-legend span:before{content:'';display:inline-block;width:8px;height:8px;background:var(--accent);border-radius:2px;margin-right:.35rem}.conv-legend span:nth-child(2):before{background:var(--accent2)}.conv-legend span:nth-child(3):before{background:var(--amber)}.conv-legend span:nth-child(4):before{background:var(--green)}.conv-list{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}.conv-list-item{padding:.75rem;border-radius:11px;background:var(--bg2);border:1px solid var(--border)}.conv-list-item strong{display:block;font-size:.8rem}.conv-list-item span{font-size:.7rem;color:var(--text2)}.conv-empty{padding:1.3rem;text-align:center;color:var(--text2);font-size:.8rem}.conv-note{font-size:.7rem;color:var(--text2);line-height:1.5;margin-top:.7rem}.conv-error{padding:1rem;border:1px solid rgba(248,113,113,.35);border-radius:12px;color:var(--red)}@media(max-width:780px){.conv-grid{grid-template-columns:repeat(2,1fr)}.conv-funnel-row{grid-template-columns:1fr 1.3fr 55px 50px;gap:.4rem;font-size:.68rem}.conv-list{grid-template-columns:1fr 1fr}}@media(max-width:440px){.conv-funnel-row{grid-template-columns:1fr 1fr 50px}.conv-funnel-row .conv-rate{display:none}.conv-list{grid-template-columns:1fr}.conv-daily{gap:.2rem}.conv-day-bars i{width:24%}}
 </style>
+<link rel="stylesheet" href="/laboratorio.css?v=20261207"/>
 </head>
 <body>
 
@@ -517,6 +518,7 @@ function selectShowcase(index){renderShowcase(index);restartShowcaseTimer();}
     <button type="button" class="nav-item" onclick="go('community')" id="n-community">💬 Chat Global</button>
     <button type="button" class="nav-item" onclick="go('news')" id="n-news">🌐 Mundo Elétrico</button>
     <button type="button" class="nav-item" onclick="go('study')" id="n-study">📚 Estudar</button>
+    <button type="button" class="nav-item" onclick="go('lab')" id="n-lab">🧪 Laboratório</button>
     <button type="button" class="nav-item" onclick="go('quiz')" id="n-quiz">⚡ Quiz</button>
     <button type="button" class="nav-item" onclick="go('ranking')" id="n-ranking">🏆 Ranking</button>
     <button type="button" class="nav-item" onclick="go('profile')" id="n-profile">👤 Perfil</button>
@@ -928,12 +930,13 @@ function go(t){
   else if(t==='community')renderCommunity();
   else if(t==='news')renderNews();
   else if(t==='study')renderStudyHome();
+  else if(t==='lab')renderLaboratorio();
   else if(t==='quiz')renderQuizHome();
   else if(t==='ranking')renderRanking();
   else if(t==='profile')renderProfile();
   else if(t==='admin')renderAdmin();
   refreshAppSidebars(t);
-  const labels={dashboard:'Início',tutor:'Tutor IA',community:'Chat Global',news:'Mundo Elétrico',study:'Estudar',quiz:'Quiz',ranking:'Ranking',profile:'Perfil',admin:'Administração'};
+  const labels={dashboard:'Início',tutor:'Tutor IA',community:'Chat Global',news:'Mundo Elétrico',study:'Estudar',lab:'Laboratório Virtual',quiz:'Quiz',ranking:'Ranking',profile:'Perfil',admin:'Administração'};
   document.title=`${labels[t]||'ElectroLearn'} — ElectroLearn`;
   window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -942,6 +945,7 @@ window.addEventListener('resize',()=>{if(!window.matchMedia('(max-width:620px)')
 
 const NEWS_SLOT_MS=30*60*1000;
 let activeAppPage='dashboard';
+let quizGenerationToken='',quizGenerationStatus='idle';
 let sidebarNewsLoaded=false,sidebarNewsSlot=-1,sidebarNewsLoading=false;
 let newsRefreshSlot=Math.floor(Date.now()/NEWS_SLOT_MS),newsRefreshTimer=null;
 function getNewsSlot(){return Math.floor(Date.now()/NEWS_SLOT_MS);}
@@ -1285,22 +1289,36 @@ function dlPDF(levelId){
 
 // ─── QUIZ ───
 function renderQuizHome(){
+  if(quizGenerationStatus==='loading'){
+    renderQuizLoading(qlv);
+    return;
+  }
+  if(quizGenerationStatus==='ready'&&Array.isArray(qq)&&qq.length){
+    renderQ();
+    return;
+  }
   activeLevelFilter='all';
   document.getElementById('mc').innerHTML=`
   <div class="section-row"><div><span class="continue-eyebrow">Prática e revisão</span><h2 style="font-size:1.35rem;margin-top:.45rem">⚡ Quiz por Nível</h2><p style="color:var(--text2);font-size:.8rem;margin-top:.25rem">A correção aparece ao final com os acertos, erros e o que faltou.</p></div></div>${levelAccessNotice()}${levelExplorerToolbar()}
   <div class="lvl-grid level-catalog">${LEVELS.map(level=>renderLevelCard(level,'quiz')).join('')}</div>`;
 }
 
+function renderQuizLoading(id){
+  document.getElementById('mc').innerHTML=`<div class="spin-wrap"><div class="spin"></div><p>Gerando quiz do Nível ${id} com IA…</p><p style="font-size:.8rem;color:var(--text2)">Você pode navegar para outra aba; o quiz continuará sendo preparado.</p></div>`;
+}
+
 function startQuiz(id){
   if(!guardLevelAccess(id))return renderQuizHome();
   qlv=id;qi=0;qs=0;qans=false;qq=[];qresponses=[];qreviews=[];quizAttemptToken='';latestQuizOutcome=null;
-  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
-  document.getElementById('n-quiz').classList.add('active');
-  document.getElementById('mc').innerHTML=`<div class="spin-wrap"><div class="spin"></div><p>Gerando quiz do Nível ${id} com IA…</p></div>`;
-  fetchQuiz(id);
+  quizGenerationToken=String(Date.now())+'-'+Math.random().toString(36).slice(2);
+  quizGenerationStatus='loading';
+  // startQuiz can be launched from a study card; synchronize the real page state
+  // with the Quiz tab before the async response checks activeAppPage.
+  go('quiz');
+  fetchQuiz(id,quizGenerationToken);
 }
 
-async function fetchQuiz(id){
+async function fetchQuiz(id,generationToken){
   const lv=LEVELS.find(l=>l.id===id);
   const topics=(CONTENT[id]||[]).map(t=>t.title).join(', ')||lv.topics;
   try{
@@ -1318,14 +1336,20 @@ async function fetchQuiz(id){
     }
 
     const data = await res.json();
+    if(generationToken!==quizGenerationToken)return;
     qq = Array.isArray(data.questions)?data.questions:[];
     quizAttemptToken=String(data.attemptToken||'');
     if(qq.length!==8||!quizAttemptToken) throw new Error('O quiz chegou incompleto. Tente novamente.');
-    renderQ();
+    quizGenerationStatus='ready';
+    if(activeAppPage==='quiz')renderQ();
+    else toast('Seu quiz está pronto! Volte à aba Quiz para continuar.','ok');
     return;
   }catch(err){
+    if(generationToken!==quizGenerationToken)return;
     console.warn('Quiz IA falhou:', err);
-    if(err.levelBlocked){toast(err.message,'err');return renderQuizHome();}
+    quizGenerationStatus='error';
+    if(err.levelBlocked){toast(err.message,'err');if(activeAppPage==='quiz')return renderQuizHome();return;}
+    if(activeAppPage!=='quiz'){toast('Não foi possível gerar o quiz: '+err.message,'err');return;}
     document.getElementById('mc').innerHTML=`
     <div class="state-card">
       <div class="state-icon">⚠️</div>
@@ -2053,11 +2077,12 @@ go = function(target){
 };
 
 const originalFetchQuiz = fetchQuiz;
-fetchQuiz = async function(id){
+fetchQuiz = async function(id,generationToken){
   if (!subscriptionActive) return renderPaywall();
-  return originalFetchQuiz(id);
+  return originalFetchQuiz(id,generationToken);
 };
 
 </script>
+<script src="/laboratorio.js?v=20261207" defer></script>
 </body>
 </html>

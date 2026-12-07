@@ -1297,6 +1297,16 @@ app.get('/api/electric-news', requireActiveSubscription, async (req, res) => {
     res.status(502).json({ error: 'Não foi possível atualizar as notícias agora.' });
   }
 });
+app.get('/laboratorio.css', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.sendFile(path.join(__dirname, 'laboratorio.css'));
+});
+app.get('/laboratorio.js', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.type('application/javascript');
+  res.sendFile(path.join(__dirname, 'laboratorio.js'));
+});
+
 app.get('/', (req, res) => {
   // O HTML sempre é revalidado. Os assets continuam com cache longo e usam
   // uma versão no URL, evitando que uma atualização visual fique presa no
