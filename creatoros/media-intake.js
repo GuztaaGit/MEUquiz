@@ -5,10 +5,18 @@ const { safeHttpsSource, validateRights, createMediaProvenanceRecord } = require
 const { verifyMediaSignature } = require('./media-signature-validation');
 
 function requiredId(value, label) {
-  if (typeof value !== 'string' || !value.trim() || value.trim().length > 500 || /[\u0000-\u001f\u007f]/.test(value)) {
+  if (typeof value !== 'string' || !value.trim() || value.trim().length > 500 || /[\\u0000-\\u001f\\u007f]/.test(value)) {
     throw new Error(label + ' is invalid');
   }
   return value.trim();
+}
+
+function mediaKindForContentType(contentType) {
+  if (typeof contentType !== 'string') throw new Error('verified media content type is invalid');
+  if (contentType.startsWith('image/')) return 'image';
+  if (contentType.startsWith('audio/')) return 'audio';
+  if (contentType.startsWith('video/')) return 'video';
+  throw new Error('verified media content type is unsupported');
 }
 
 /**
@@ -49,11 +57,13 @@ async function intakeMedia({ inputUrl, asset, ownerId, assetId, fetchOptions = {
   // The network fetcher's MIME header is untrusted. Bind provenance to the
   // signature actually present in the bounded bytes before creating any receipt.
   const verifiedContentType = verifyMediaSignature(safeBody, fetched.contentType);
+  const verifiedMediaKind = mediaKindForContentType(verifiedContentType);
   const safeFetched = {
     ...fetched,
     body: safeBody,
     byteLength: safeBody.length,
-    contentType: verifiedContentType
+    contentType: verifiedContentType,
+    mediaKind: verifiedMediaKind
   };
 
   const record = createMediaProvenanceRecord({
@@ -66,7 +76,8 @@ async function intakeMedia({ inputUrl, asset, ownerId, assetId, fetchOptions = {
 
   const result = {
     provenance: record,
-    mediaKind: fetched.mediaKind || null,
+    // Never route intake based on an untrusted adapter-supplied mediaKind.
+    mediaKind: verifiedMediaKind,
     contentType: verifiedContentType,
     byteLength: safeBody.length
   };
@@ -77,4 +88,4 @@ async function intakeMedia({ inputUrl, asset, ownerId, assetId, fetchOptions = {
   return Object.freeze(result);
 }
 
-module.exports = { intakeMedia };
+module.exports = { intakeMedia, mediaKindForContentType };
