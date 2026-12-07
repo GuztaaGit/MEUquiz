@@ -1309,7 +1309,9 @@ function startQuiz(id){
   qlv=id;qi=0;qs=0;qans=false;qq=[];qresponses=[];qreviews=[];quizAttemptToken='';latestQuizOutcome=null;
   quizGenerationToken=String(Date.now())+'-'+Math.random().toString(36).slice(2);
   quizGenerationStatus='loading';
-  renderQuizLoading(id);
+  // startQuiz can be launched from a study card; synchronize the real page state
+  // with the Quiz tab before the async response checks activeAppPage.
+  go('quiz');
   fetchQuiz(id,quizGenerationToken);
 }
 
