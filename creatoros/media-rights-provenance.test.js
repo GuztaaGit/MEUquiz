@@ -68,10 +68,22 @@ test('creates immutable provenance with content hash and a mandatory review hold
   assert.equal(record.sourceUrl, 'https://cdn.example.test/clip.mp4');
   assert.equal(record.fetchedUrl, 'https://cdn.example.test/clip.mp4');
   assert.equal(record.permissionExpiresAt, null);
+  assert.equal(record.mediaKind, 'video');
   assert.equal(record.reviewStatus, 'pending-content-and-rights-review');
   assert.equal(record.publishEligible, false);
   assert.equal(Object.isFrozen(record), true);
   assert.equal(JSON.stringify(record).includes('secret'), false);
+});
+
+test('derives provenance media kind from content type, not adapter mediaKind', () => {
+  const record = createMediaProvenanceRecord({
+    asset: baseAsset,
+    fetched: { ...fetched, mediaKind: 'audio' },
+    ownerId: 'owner-1',
+    assetId: 'asset-1',
+    now: NOW
+  });
+  assert.equal(record.mediaKind, 'video');
 });
 
 test('rejects inconsistent byte metadata, empty payload and non-media MIME', () => {
