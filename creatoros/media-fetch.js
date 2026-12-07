@@ -8,7 +8,7 @@ const { inspectMediaBytes } = require('./media-content-inspection');
 const DEFAULT_MAX_BYTES = 20 * 1024 * 1024;
 const DEFAULT_TIMEOUT_MS = 15000;
 const DEFAULT_MAX_REDIRECTS = 3;
-const MEDIA_TYPES = /^(?:audio|image|video)\\//;
+const MEDIA_TYPES = /^(?:audio|image|video)\//;
 
 function headerValue(headers, name) {
   const value = headers && headers[name.toLowerCase()];
