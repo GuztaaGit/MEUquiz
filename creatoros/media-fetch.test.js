@@ -95,3 +95,25 @@ test('refuses too many redirects and resolver failure without making unsafe foll
     requestImpl: mockRequest([])
   }), /could not be resolved/);
 });
+
+test('rejects a body whose streamed byte count disagrees with Content-Length', async () => {
+  const mp4 = Buffer.from([0, 0, 0, 16, ...Buffer.from('ftypisom'), 0, 0, 0, 0]);
+  await assert.rejects(fetchMediaBytes('https://cdn.example.com/file.mp4', {
+    resolveHost: async () => ['8.8.8.8'],
+    requestImpl: mockRequest([{
+      headers: { 'content-type': 'video/mp4', 'content-length': String(mp4.length + 1) },
+      body: [mp4]
+    }])
+  }), /content length mismatch/);
+});
+
+test('rejects bytes beyond declared Content-Length even when under the overall limit', async () => {
+  const mp4 = Buffer.from([0, 0, 0, 16, ...Buffer.from('ftypisom'), 0, 0, 0, 0]);
+  await assert.rejects(fetchMediaBytes('https://cdn.example.com/file.mp4', {
+    resolveHost: async () => ['8.8.8.8'],
+    requestImpl: mockRequest([{
+      headers: { 'content-type': 'video/mp4', 'content-length': String(mp4.length - 1) },
+      body: [mp4]
+    }])
+  }), /content length mismatch/);
+});
