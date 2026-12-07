@@ -942,6 +942,7 @@ window.addEventListener('resize',()=>{if(!window.matchMedia('(max-width:620px)')
 
 const NEWS_SLOT_MS=30*60*1000;
 let activeAppPage='dashboard';
+let quizGenerationToken='',quizGenerationStatus='idle';
 let sidebarNewsLoaded=false,sidebarNewsSlot=-1,sidebarNewsLoading=false;
 let newsRefreshSlot=Math.floor(Date.now()/NEWS_SLOT_MS),newsRefreshTimer=null;
 function getNewsSlot(){return Math.floor(Date.now()/NEWS_SLOT_MS);}
@@ -1285,22 +1286,34 @@ function dlPDF(levelId){
 
 // ─── QUIZ ───
 function renderQuizHome(){
+  if(quizGenerationStatus==='loading'){
+    renderQuizLoading(qlv);
+    return;
+  }
+  if(quizGenerationStatus==='ready'&&Array.isArray(qq)&&qq.length){
+    renderQ();
+    return;
+  }
   activeLevelFilter='all';
   document.getElementById('mc').innerHTML=`
   <div class="section-row"><div><span class="continue-eyebrow">Prática e revisão</span><h2 style="font-size:1.35rem;margin-top:.45rem">⚡ Quiz por Nível</h2><p style="color:var(--text2);font-size:.8rem;margin-top:.25rem">A correção aparece ao final com os acertos, erros e o que faltou.</p></div></div>${levelAccessNotice()}${levelExplorerToolbar()}
   <div class="lvl-grid level-catalog">${LEVELS.map(level=>renderLevelCard(level,'quiz')).join('')}</div>`;
 }
 
+function renderQuizLoading(id){
+  document.getElementById('mc').innerHTML=`<div class="spin-wrap"><div class="spin"></div><p>Gerando quiz do Nível ${id} com IA…</p><p style="font-size:.8rem;color:var(--text2)">Você pode navegar para outra aba; o quiz continuará sendo preparado.</p></div>`;
+}
+
 function startQuiz(id){
   if(!guardLevelAccess(id))return renderQuizHome();
   qlv=id;qi=0;qs=0;qans=false;qq=[];qresponses=[];qreviews=[];quizAttemptToken='';latestQuizOutcome=null;
-  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
-  document.getElementById('n-quiz').classList.add('active');
-  document.getElementById('mc').innerHTML=`<div class="spin-wrap"><div class="spin"></div><p>Gerando quiz do Nível ${id} com IA…</p></div>`;
-  fetchQuiz(id);
+  quizGenerationToken=String(Date.now())+'-'+Math.random().toString(36).slice(2);
+  quizGenerationStatus='loading';
+  renderQuizLoading(id);
+  fetchQuiz(id,quizGenerationToken);
 }
 
-async function fetchQuiz(id){
+async function fetchQuiz(id,generationToken){
   const lv=LEVELS.find(l=>l.id===id);
   const topics=(CONTENT[id]||[]).map(t=>t.title).join(', ')||lv.topics;
   try{
@@ -1318,14 +1331,20 @@ async function fetchQuiz(id){
     }
 
     const data = await res.json();
+    if(generationToken!==quizGenerationToken)return;
     qq = Array.isArray(data.questions)?data.questions:[];
     quizAttemptToken=String(data.attemptToken||'');
     if(qq.length!==8||!quizAttemptToken) throw new Error('O quiz chegou incompleto. Tente novamente.');
-    renderQ();
+    quizGenerationStatus='ready';
+    if(activeAppPage==='quiz')renderQ();
+    else toast('Seu quiz está pronto! Volte à aba Quiz para continuar.','ok');
     return;
   }catch(err){
+    if(generationToken!==quizGenerationToken)return;
     console.warn('Quiz IA falhou:', err);
-    if(err.levelBlocked){toast(err.message,'err');return renderQuizHome();}
+    quizGenerationStatus='error';
+    if(err.levelBlocked){toast(err.message,'err');if(activeAppPage==='quiz')return renderQuizHome();return;}
+    if(activeAppPage!=='quiz'){toast('Não foi possível gerar o quiz: '+err.message,'err');return;}
     document.getElementById('mc').innerHTML=`
     <div class="state-card">
       <div class="state-icon">⚠️</div>
