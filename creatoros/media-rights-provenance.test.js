@@ -56,14 +56,15 @@ test('rejects expired and malformed permission expiry', () => {
   assert.throws(() => validateRights({ ...baseAsset, expiresAt: 1796530000000 }, { now: NOW }), /ISO date string/);
 });
 
-test('creates immutable provenance with content hash and a mandatory review hold', () => {
+test('creates immutable provenance with signature-derived media kind and mandatory review hold', () => {
   const record = createMediaProvenanceRecord({
     asset: baseAsset,
-    fetched,
+    fetched: { ...fetched, mediaKind: 'audio' },
     ownerId: 'owner-1',
     assetId: 'asset-1',
     now: NOW
   });
+  assert.equal(record.mediaKind, 'video');
   assert.equal(record.sha256, crypto.createHash('sha256').update(bytes).digest('hex'));
   assert.equal(record.sourceUrl, 'https://cdn.example.test/clip.mp4');
   assert.equal(record.fetchedUrl, 'https://cdn.example.test/clip.mp4');
