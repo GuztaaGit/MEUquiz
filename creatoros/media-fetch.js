@@ -75,7 +75,17 @@ function requestPinned(url, address, { requestImpl, timeoutMs, maxBytes }) {
           return;
         }
 
-        const rawContentLength = headers && headers['content-length'];
+        // Node's normalized `headers` can hide duplicate wire headers. Prefer
+        // `headersDistinct`, which preserves every received Content-Length value.
+        const distinctContentLengths = response.headersDistinct && response.headersDistinct['content-length'];
+        if (Array.isArray(distinctContentLengths) && distinctContentLengths.length !== 1) {
+          response.destroy?.();
+          finish(new Error('media fetch content length is ambiguous'));
+          return;
+        }
+        const rawContentLength = Array.isArray(distinctContentLengths)
+          ? distinctContentLengths[0]
+          : headers && headers['content-length'];
         if (Array.isArray(rawContentLength) && rawContentLength.length !== 1) {
           response.destroy?.();
           finish(new Error('media fetch content length is ambiguous'));
