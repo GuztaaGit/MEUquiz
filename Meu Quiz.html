@@ -518,6 +518,7 @@ function selectShowcase(index){renderShowcase(index);restartShowcaseTimer();}
     <button type="button" class="nav-item" onclick="go('community')" id="n-community">💬 Chat Global</button>
     <button type="button" class="nav-item" onclick="go('news')" id="n-news">🌐 Mundo Elétrico</button>
     <button type="button" class="nav-item" onclick="go('study')" id="n-study">📚 Estudar</button>
+    <button type="button" class="nav-item" onclick="go('lab')" id="n-lab">🧪 Laboratório</button>
     <button type="button" class="nav-item" onclick="go('quiz')" id="n-quiz">⚡ Quiz</button>
     <button type="button" class="nav-item" onclick="go('ranking')" id="n-ranking">🏆 Ranking</button>
     <button type="button" class="nav-item" onclick="go('profile')" id="n-profile">👤 Perfil</button>
@@ -929,12 +930,13 @@ function go(t){
   else if(t==='community')renderCommunity();
   else if(t==='news')renderNews();
   else if(t==='study')renderStudyHome();
+  else if(t==='lab')renderLaboratorio();
   else if(t==='quiz')renderQuizHome();
   else if(t==='ranking')renderRanking();
   else if(t==='profile')renderProfile();
   else if(t==='admin')renderAdmin();
   refreshAppSidebars(t);
-  const labels={dashboard:'Início',tutor:'Tutor IA',community:'Chat Global',news:'Mundo Elétrico',study:'Estudar',quiz:'Quiz',ranking:'Ranking',profile:'Perfil',admin:'Administração'};
+  const labels={dashboard:'Início',tutor:'Tutor IA',community:'Chat Global',news:'Mundo Elétrico',study:'Estudar',lab:'Laboratório Virtual',quiz:'Quiz',ranking:'Ranking',profile:'Perfil',admin:'Administração'};
   document.title=`${labels[t]||'ElectroLearn'} — ElectroLearn`;
   window.scrollTo({top:0,behavior:'smooth'});
 }
