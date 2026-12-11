@@ -1,0 +1,16 @@
+name: CreatorOS navigation syntax
+on:
+  pull_request:
+    paths:
+      - "creatoros/index.html"
+      - "creatoros/tests/navigation-script.test.mjs"
+      - ".github/workflows/creatoros-navigation.yml"
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test creatoros/tests/navigation-script.test.mjs
